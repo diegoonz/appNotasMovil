@@ -37,6 +37,7 @@
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
   user-select: text;
   -webkit-user-select: text;
+  -webkit-touch-callout: default;
 }
 .burbuja.mia {
   align-self: flex-end;

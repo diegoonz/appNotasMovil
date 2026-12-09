@@ -27,7 +27,16 @@ body {
 }
 
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-input, textarea { font: inherit; color: inherit; user-select: text; -webkit-user-select: text; }
+input, textarea { font: inherit; color: inherit; }
+
+/* Donde se escribe o se lee texto hay que devolver la selección y el menú de
+   Copiar/Pegar de iOS: el body los quita (user-select y -webkit-touch-callout)
+   y esos valores se heredan a todo lo de dentro. */
+input, textarea, [contenteditable="true"], .seleccionable {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
 
 /* #app mide lo que mide la pantalla visible (js/app.js ajusta --app-h con el teclado abierto) */
 #app {

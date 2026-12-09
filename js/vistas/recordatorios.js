@@ -52,8 +52,12 @@ export default {
       r.enviado = true;
       await datos.actualizar(r);
       await recargar();
-      toast('Abriendo Atajos… vuelve a la app al terminar');
-      setTimeout(() => lanzarAtajo(datos.cargaAtajo(r)), 700);   // deja ver el aviso antes de salir
+      // iOS bloquea abrir otra app (shortcuts://) si no sale de un toque directo del usuario;
+      // tras guardar ya se perdió ese toque, así que se pide uno nuevo.
+      toast('Guardado. Toca para crearlo en Recordatorios', {
+        texto: 'Abrir Atajos',
+        fn: () => lanzarAtajo(datos.cargaAtajo(r)),
+      });
     }
 
     // ---------- Lista ----------

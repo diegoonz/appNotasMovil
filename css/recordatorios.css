@@ -1,0 +1,103 @@
+/* Recordatorios: lista por días, formulario de crear/editar y filas con tick */
+
+.rec-grupo + .rec-grupo { margin-top: 18px; }
+.rec-grupo h2 {
+  margin: 0 4px 6px;
+  font-size: 13px; font-weight: 600; letter-spacing: 0.02em;
+  color: var(--texto-2);
+}
+.rec-grupo.vencidos h2 { color: var(--magenta); }
+.rec-lista { list-style: none; margin: 0; padding: 0; }
+
+.rec-fila {
+  display: flex; align-items: center; gap: 2px;
+  margin-bottom: 6px;
+  padding-right: 10px;
+  background: var(--panel);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+}
+.rec-fila .tick { margin-left: 2px; }
+.rec-grupo.vencidos .rec-fila { border-color: rgba(217, 70, 239, 0.35); }
+.rec-cuerpo {
+  flex: 1; min-width: 0;
+  display: flex; flex-direction: column; gap: 1px;
+  padding: 9px 0;
+  text-align: left;
+  -webkit-touch-callout: none;          /* la pulsación larga abre nuestra hoja, no el menú de iOS */
+  user-select: none; -webkit-user-select: none;
+}
+.rec-texto { font-size: 16px; overflow-wrap: anywhere; }
+.rec-cuando {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 13px; color: var(--texto-2);
+  font-variant-numeric: tabular-nums;
+}
+.rec-cuando.vencido { color: var(--magenta); font-weight: 600; }
+.rec-enviado { display: inline-grid; color: var(--acento-2); opacity: 0.85; }
+.rec-enviado svg { width: 14px; height: 14px; }
+.rec-fila.hecha .rec-texto { color: var(--texto-2); text-decoration: line-through; }
+.rec-fila.hecha { opacity: 0.75; }
+
+.rec-plegar {
+  display: flex; align-items: center; gap: 4px;
+  min-height: var(--tactil);
+  margin-left: 2px;
+  color: var(--texto-2);
+  font-size: 13px; font-weight: 600; letter-spacing: 0.02em;
+}
+.rec-plegar svg { width: 16px; height: 16px; transition: transform 0.15s ease; }
+.rec-plegar[aria-expanded="true"] svg { transform: rotate(90deg); }
+
+.rec-nota { margin: 18px 4px 56px; text-align: center; font-size: 12.5px; color: var(--texto-2); }
+
+/* ---------- Formulario (dentro de la pantalla, para que el teclado no lo tape) ---------- */
+.rec-fondo {
+  position: absolute; inset: 0; z-index: 30;
+  display: flex; align-items: flex-end;
+  background: rgba(0, 0, 0, 0.55);
+  animation: aparece 0.15s ease;
+}
+.rec-panel {
+  width: 100%;
+  padding: 8px calc(14px + var(--sa-right)) calc(14px + var(--sa-bottom)) calc(14px + var(--sa-left));
+  display: flex; flex-direction: column; gap: 10px;
+  background: var(--panel);
+  border-radius: 20px 20px 0 0;
+  border-top: 1px solid var(--linea);
+  animation: sube 0.2s ease;
+}
+body.teclado .rec-panel { padding-bottom: 12px; }
+.rec-campo {
+  width: 100%;
+  min-height: var(--tactil);
+  padding: 0 14px;
+  border: 0; outline: 0;
+  border-radius: 12px;
+  background: var(--cabecera);
+  color: var(--texto);
+  font-size: 16px;                       /* ≥16px: evita el zoom de iOS al enfocar */
+  -webkit-appearance: none; appearance: none;
+  user-select: text; -webkit-user-select: text;
+}
+.rec-campo[hidden] { display: none; }
+.rec-opciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.rec-opciones button {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 20px;
+  background: var(--cabecera);
+  border: 1px solid var(--linea);
+  color: var(--texto-2);
+  font-size: 14px; font-weight: 500;
+}
+.rec-opciones button[aria-pressed="true"] {
+  background: linear-gradient(145deg, var(--acento), var(--burbuja-mia-2));
+  border-color: transparent;
+  color: #fff;
+}
+.rec-acciones { display: flex; gap: 10px; margin-top: 2px; }
+.rec-acciones button { flex: 1; min-height: 48px; border-radius: 14px; font-size: 16px; font-weight: 600; }
+.rec-acciones .cancelar { background: var(--cabecera); color: var(--texto-2); }
+.rec-acciones .guardar { background: linear-gradient(145deg, var(--acento), var(--burbuja-mia-2)); color: #fff; }
+.rec-acciones .guardar:disabled { opacity: 0.4; }

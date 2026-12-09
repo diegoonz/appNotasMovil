@@ -1,0 +1,19 @@
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python (script de tools/)
+__pycache__/
+*.pyc
+
+# Editores
+.vscode/
+.idea/
+
+# Secretos y datos personales: nunca al repo público
+.env
+*.key
+*.pem
+datos/
+copias/

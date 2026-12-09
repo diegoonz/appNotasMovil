@@ -1,0 +1,45 @@
+/* Paleta y medidas. Cambia aquí un valor y se actualiza en toda la app. */
+:root {
+  /* Fondos (estilo WhatsApp oscuro) */
+  --fondo: #0B141A;
+  --panel: #111B21;
+  --cabecera: #202C33;
+  --linea: rgba(255, 255, 255, 0.08);
+
+  /* Morado: lo que en WhatsApp es verde */
+  --burbuja-mia: #4C1D95;
+  --burbuja-mia-2: #5B21B6;
+  --burbuja-otra: #202C33;
+  --acento: #8B5CF6;
+  --acento-2: #A855F7;
+  --magenta: #D946EF;
+
+  /* Texto */
+  --texto: #E9EDEF;
+  --texto-2: #8696A0;
+  --texto-3: rgba(233, 237, 239, 0.55);
+
+  /* Estados */
+  --ok: #34D399;
+  --aviso: #FBBF24;
+  --peligro: #F87171;
+
+  /* Medidas */
+  --tactil: 44px;
+  --alto-cabecera: 56px;
+  --alto-nav: 56px;
+  --radio: 14px;
+  --radio-burbuja: 12px;
+
+  /* Safe areas del iPhone (isla dinámica y barra de inicio) */
+  --sa-top: env(safe-area-inset-top, 0px);
+  --sa-bottom: env(safe-area-inset-bottom, 0px);
+  --sa-left: env(safe-area-inset-left, 0px);
+  --sa-right: env(safe-area-inset-right, 0px);
+
+  /* Tipografía del sistema (San Francisco en iOS) */
+  --fuente: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+  /* Fondo doodle de los chats */
+  --doodle: url("../assets/doodle.svg");
+}

@@ -6,7 +6,9 @@
 //                  (el título es la primera línea no vacía del texto; no se guarda aparte)
 //   claude         { id, texto, creado:timestamp, fijado:bool }   índice: creado (desde la v2)
 //   recordatorios  (Paso siguiente)
-//   perris         (Paso siguiente)
+//   perris         { id, persona, concepto, centimos:entero>0, tipo:'me-deben'|'debo'|'pago',
+//                    sentido:'me-pagan'|'pago-yo' (solo en pago), fecha:timestamp }
+//                  (sin índices: las personas se agrupan al vuelo; no hizo falta subir VERSION)
 
 const NOMBRE = 'appNotasMovil';
 const VERSION = 2;

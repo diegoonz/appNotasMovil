@@ -1,0 +1,129 @@
+// Hoja de formulario de Perris: sirve para apuntar una deuda, añadir una a una persona,
+// registrar un pago y editar un movimiento (cambia qué campos se ven). Vive DENTRO de la
+// pantalla (no pegada al body) para que el teclado de iOS no la tape.
+import { limpiarNombre, clavePersona, parseCentimos } from './datos.js';
+
+/**
+ * @param {HTMLElement} el   pantalla donde se monta
+ * @param {object} o
+ *   titulo, boton         textos
+ *   nombre, personaFija   nombre inicial; si es fija no se puede cambiar
+ *   nombres               nombres ya existentes (sugerencias)
+ *   mostrarTipo, tipo     selector "Me debe / Le debo" y su valor inicial
+ *   cantidad, concepto    valores iniciales (cantidad como texto, p. ej. "23,50")
+ *   validar(centimos)     devuelve un texto de error o null
+ *   alGuardar({persona, centimos, concepto, tipo})
+ */
+export function abrirFormulario(el, o) {
+  let tipo = o.tipo ?? 'me-deben';
+
+  const fondo = document.createElement('div');
+  fondo.className = 'perris-fondo';
+  const panel = document.createElement('form');
+  panel.className = 'perris-panel';
+  panel.noValidate = true;
+
+  const titulo = document.createElement('p');
+  titulo.className = 'hoja-titulo';
+  titulo.textContent = o.titulo;
+  panel.append(titulo);
+
+  /** Campo con etiqueta y su sitio para el error. */
+  function campo(etiqueta, input) {
+    const c = document.createElement('label');
+    c.className = 'perris-campo';
+    const t = document.createElement('span');
+    t.textContent = etiqueta;
+    const err = document.createElement('small');
+    err.className = 'perris-error';
+    err.setAttribute('role', 'alert');
+    c.append(t, input, err);
+    return { c, err, input, mostrar(msg) { err.textContent = msg ?? ''; input.setAttribute('aria-invalid', String(Boolean(msg))); } };
+  }
+  const entrada = (extra) => Object.assign(document.createElement('input'), { type: 'text', className: 'perris-input', ...extra });
+
+  // Persona (con sugerencias)
+  const persona = campo('Persona', entrada({ value: o.nombre ?? '', placeholder: 'Nombre', maxLength: 60 }));
+  persona.input.setAttribute('autocapitalize', 'words');
+  persona.input.setAttribute('enterkeyhint', 'next');
+  const sugerencias = document.createElement('div');
+  sugerencias.className = 'perris-sugerencias';
+  function pintarSugerencias() {
+    const q = clavePersona(persona.input.value);
+    const lista = (o.nombres ?? []).filter((n) => clavePersona(n) !== q && clavePersona(n).includes(q)).slice(0, 6);
+    sugerencias.replaceChildren(...lista.map((n) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = n;
+      b.addEventListener('click', () => { persona.input.value = n; persona.mostrar(''); pintarSugerencias(); cantidad.input.focus(); });
+      return b;
+    }));
+    sugerencias.hidden = !lista.length;
+  }
+  persona.input.addEventListener('input', () => { persona.mostrar(''); pintarSugerencias(); });
+
+  // Cantidad
+  const cantidad = campo('Cantidad (€)', entrada({ value: o.cantidad ?? '', placeholder: '0,00' }));
+  cantidad.input.setAttribute('inputmode', 'decimal');
+  cantidad.input.setAttribute('enterkeyhint', 'next');
+  cantidad.input.addEventListener('input', () => cantidad.mostrar(''));
+
+  // Concepto
+  const concepto = campo('Concepto', entrada({ value: o.concepto ?? '', placeholder: 'Opcional (cena, gasolina…)', maxLength: 80 }));
+  concepto.input.setAttribute('autocapitalize', 'sentences');
+  concepto.input.setAttribute('enterkeyhint', 'done');
+
+  // Tipo
+  const tipos = document.createElement('div');
+  tipos.className = 'perris-tipos';
+  const botonesTipo = [['me-deben', 'Me debe'], ['debo', 'Le debo']].map(([id, texto]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.tipo = id;
+    b.textContent = texto;
+    b.addEventListener('click', () => { tipo = id; marcarTipo(); });
+    return b;
+  });
+  tipos.append(...botonesTipo);
+  const marcarTipo = () => botonesTipo.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tipo === tipo)));
+  marcarTipo();
+
+  const acciones = document.createElement('div');
+  acciones.className = 'perris-acciones';
+  const cancelar = Object.assign(document.createElement('button'), { type: 'button', className: 'cancelar', textContent: 'Cancelar' });
+  const guardar = Object.assign(document.createElement('button'), { type: 'submit', className: 'guardar', textContent: o.boton ?? 'Guardar' });
+  acciones.append(cancelar, guardar);
+
+  if (!o.personaFija) panel.append(persona.c, sugerencias);
+  panel.append(cantidad.c, concepto.c);
+  if (o.mostrarTipo) panel.append(tipos);
+  panel.append(acciones);
+  fondo.append(panel);
+  el.append(fondo);
+  pintarSugerencias();
+
+  const cerrar = () => fondo.remove();
+  cancelar.addEventListener('click', cerrar);
+  fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrar(); });
+
+  panel.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const nombre = o.personaFija ? o.nombre : limpiarNombre(persona.input.value);
+    persona.mostrar('');
+    cantidad.mostrar('');                                          // limpia errores de un intento anterior
+    let ok = true;
+    if (!nombre) { persona.mostrar('Escribe un nombre'); ok = false; }
+    const r = parseCentimos(cantidad.input.value);
+    let error = r.error ?? (o.validar ? o.validar(r.centimos) : null);
+    if (error) { cantidad.mostrar(error); ok = false; }
+    if (!ok) { (!nombre ? persona : cantidad).input.focus(); return; }
+    guardar.disabled = true;                                       // evita el doble toque
+    cerrar();
+    await o.alGuardar({ persona: nombre, centimos: r.centimos, concepto: limpiarNombre(concepto.input.value), tipo });
+  });
+
+  // El teclado se abre dentro del toque que abrió la hoja (síncrono)
+  const primero = o.personaFija || o.nombre ? cantidad.input : persona.input;
+  primero.focus();
+  if (primero === cantidad.input && cantidad.input.value) cantidad.input.select();
+}

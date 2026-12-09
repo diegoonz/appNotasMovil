@@ -5,7 +5,7 @@ Cinco secciones en la barra inferior: **Agenda**, **Claude**, **Notas**, **Recor
 
 HTML + CSS + JavaScript puro (módulos ES), sin frameworks ni compilación: GitHub Pages sirve los archivos tal cual.
 
-> Estado: Agenda, Notas, Claude y Recordatorios guardan datos en IndexedDB (solo en este iPhone). Perris sigue siendo una maqueta.
+> Estado: Las cinco secciones guardan sus datos en IndexedDB (solo en este iPhone).
 > Las contraseñas no van en esta app.
 
 ## Estructura
@@ -25,6 +25,7 @@ HTML + CSS + JavaScript puro (módulos ES), sin frameworks ni compilación: GitH
 | `js/ui.js`, `js/icons.js` | Cabecera, estado vacío, aviso breve e iconos SVG. |
 | `js/atajos.js` | Abre un Atajo de iOS (`shortcuts://run-shortcut`). Lo usa Recordatorios. |
 | `js/recordatorios/datos.js` | Almacén `recordatorios`, grupos por día, textos de fecha y carga JSON del Atajo. |
+| `js/perris/` | Sección Perris: `datos.js` (cuentas en céntimos), `formulario.js` y `ficha.js`. |
 | `js/vistas/*.js` | Un módulo por sección. |
 | `icons/`, `assets/doodle.svg` | Iconos PNG y fondo de los chats (generados). |
 | `tools/generar_assets.py` | Regenera iconos y fondo: `py tools/generar_assets.py` (necesita Pillow). |

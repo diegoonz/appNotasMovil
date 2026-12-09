@@ -6,6 +6,10 @@ import notas from './vistas/notas.js';
 import recordatorios from './vistas/recordatorios.js';
 import perris from './vistas/perris.js';
 
+import { pedirPersistencia } from './db.js';
+
+pedirPersistencia();   // pide a iOS que no borre los datos guardados
+
 // El orden de este array es el orden de la barra inferior
 const SECCIONES = [agenda, claude, notas, recordatorios, perris];
 

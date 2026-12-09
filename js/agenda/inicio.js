@@ -1,0 +1,100 @@
+// Pantalla de inicio de la Agenda: vista previa de HOY y de MAÑANA + botón "Editar otros días".
+import { iconos } from '../icons.js';
+import { cabecera } from '../ui.js';
+import { hoy, sumar, relativa, nombreDia, diaMes } from '../fechas.js';
+import * as datos from './datos.js';
+
+const MAX_PREVIA = 6;
+
+export async function pintarInicio(el, { ir }) {
+  const h = hoy();
+  el.append(cabecera({ icono: 'agenda', titulo: 'Agenda', sub: `${nombreDia(h)}, ${diaMes(h)}` }));
+
+  const zona = document.createElement('div');
+  zona.className = 'scroll agenda-inicio';
+  const tarjetas = [h, sumar(h, 1)].map((fecha) => {
+    const t = document.createElement('div');
+    t.className = 'dia-tarjeta';
+    t.setAttribute('role', 'button');
+    t.tabIndex = 0;
+    t.addEventListener('click', () => ir('dia', fecha));
+    t.addEventListener('keydown', (e) => { if (e.key === 'Enter') ir('dia', fecha); });
+    return { fecha, el: t };
+  });
+  zona.append(...tarjetas.map((t) => t.el));
+  await Promise.all(tarjetas.map((t) => rellenarTarjeta(t.el, t.fecha)));
+
+  const pie = document.createElement('div');
+  pie.className = 'agenda-pie';
+  const boton = document.createElement('button');
+  boton.type = 'button';
+  boton.className = 'boton-otros';
+  boton.innerHTML = `${iconos.agenda}<span>Editar otros días</span>${iconos.derecha}`;
+  boton.addEventListener('click', () => ir('semana', h));
+  pie.append(boton);
+
+  el.append(zona, pie);
+}
+
+async function rellenarTarjeta(tarjeta, fecha) {
+  const items = await datos.itemsDia(fecha);
+  const hechas = items.filter((i) => i.hecho).length;
+
+  const cab = document.createElement('div');
+  cab.className = 'tarjeta-cab';
+  const tit = document.createElement('div');
+  const h2 = document.createElement('h2');
+  h2.textContent = relativa(fecha);
+  const sub = document.createElement('p');
+  sub.textContent = `${nombreDia(fecha)}, ${diaMes(fecha)}`;
+  tit.append(h2, sub);
+  const cuenta = document.createElement('span');
+  cuenta.className = 'cuenta';
+  cuenta.textContent = items.length ? `${hechas}/${items.length}` : '';
+  cab.append(tit, cuenta);
+
+  const lista = document.createElement('ul');
+  lista.className = 'previa';
+  if (!items.length) {
+    const vacio = document.createElement('li');
+    vacio.className = 'previa-vacia';
+    vacio.textContent = 'Nada apuntado. Toca para escribir.';
+    lista.append(vacio);
+  }
+  for (const it of items.slice(0, MAX_PREVIA)) lista.append(filaPrevia(it, tarjeta, fecha));
+  if (items.length > MAX_PREVIA) {
+    const mas = document.createElement('li');
+    mas.className = 'previa-mas';
+    mas.textContent = `+ ${items.length - MAX_PREVIA} más`;
+    lista.append(mas);
+  }
+  tarjeta.replaceChildren(cab, lista);
+}
+
+function filaPrevia(it, tarjeta, fecha) {
+  const li = document.createElement('li');
+  li.classList.toggle('hecha', it.hecho);
+  const tick = document.createElement('button');
+  tick.type = 'button';
+  tick.className = 'tick';
+  tick.setAttribute('aria-label', 'Marcar como hecho');
+  tick.setAttribute('aria-pressed', String(it.hecho));
+  tick.innerHTML = `<i>${iconos.check}</i>`;
+  tick.addEventListener('click', async (e) => {
+    e.stopPropagation();                       // marcar no abre el día
+    it.hecho = !it.hecho;
+    await datos.actualizar(it);
+    await rellenarTarjeta(tarjeta, fecha);
+  });
+  const texto = document.createElement('span');
+  texto.className = 'previa-texto';
+  texto.textContent = it.texto;
+  li.append(tick, texto);
+  if (it.hora) {
+    const chip = document.createElement('span');
+    chip.className = 'chip-hora';
+    chip.textContent = it.hora;
+    li.append(chip);
+  }
+  return li;
+}

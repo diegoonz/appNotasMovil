@@ -9,6 +9,11 @@ export const iconos = {
   recordatorios: svg('<path d="M6 17.5V11a6 6 0 1 1 12 0v6.5l1.5 1.5h-15z"/><path d="M10 21.5h4"/>'),
   perris: svg('<circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2a3.4 3.4 0 0 0-2.8-1.2c-1.7 0-3 .9-3 2.3 0 3 6 1.6 6 4.5 0 1.4-1.3 2.4-3.1 2.4a3.700 3.700 0 0 1-3.100-1.400M7.500 12h5.500"/>'),
   enviar: svg('<path d="M4 12 20 4l-4.500 16-3.500-6.500z"/><path d="M12 13.500 20 4"/>'),
+  check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.500 4.500L19 7.500"/></svg>`,
+  izquierda: svg('<path d="m15 5-7 7 7 7"/>'),
+  derecha: svg('<path d="m9 5 7 7-7 7"/>'),
+  reloj: svg('<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>'),
+  cerrar: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
   mas: svg('<path d="M12 5v14M5 12h14"/>'),
   doble: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 12.500 4 4L14 8.500M10 16l.7.7L18.500 8.500M21.500 8.500l-8 8"/></svg>`,
 };

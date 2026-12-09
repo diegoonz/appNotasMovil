@@ -38,13 +38,53 @@ export function botonMas(etiqueta) {
 }
 
 let temporizador;
-/** Aviso breve en la parte inferior. */
-export function toast(texto) {
+/** Aviso breve en la parte inferior. `accion` = { texto, fn } añade un botón (p. ej. Deshacer). */
+export function toast(texto, accion) {
   const el = document.getElementById('toast');
-  el.textContent = texto;
+  const t = document.createElement('span');
+  t.textContent = texto;
+  el.replaceChildren(t);
+  if (accion) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = accion.texto;
+    b.addEventListener('click', () => { el.classList.remove('visible'); accion.fn(); });
+    el.append(b);
+  }
+  el.classList.toggle('con-accion', Boolean(accion));
   el.classList.add('visible');
   clearTimeout(temporizador);
-  temporizador = setTimeout(() => el.classList.remove('visible'), 2200);
+  temporizador = setTimeout(() => el.classList.remove('visible'), accion ? 5000 : 2200);
+}
+
+/** Hoja de opciones que sale desde abajo. opciones = [{ texto, peligro?, fn }] */
+export function hoja(titulo, opciones) {
+  const fondo = document.createElement('div');
+  fondo.className = 'hoja-fondo';
+  const panel = document.createElement('div');
+  panel.className = 'hoja';
+  const cab = document.createElement('p');
+  cab.className = 'hoja-titulo';
+  cab.textContent = titulo;
+  panel.append(cab);
+  const cerrar = () => fondo.remove();
+  for (const o of opciones) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = o.texto;
+    if (o.peligro) b.classList.add('peligro');
+    b.addEventListener('click', () => { cerrar(); o.fn(); });
+    panel.append(b);
+  }
+  const cancelar = document.createElement('button');
+  cancelar.type = 'button';
+  cancelar.className = 'cancelar';
+  cancelar.textContent = 'Cancelar';
+  cancelar.addEventListener('click', cerrar);
+  panel.append(cancelar);
+  fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrar(); });
+  fondo.append(panel);
+  document.body.append(fondo);
 }
 
 /** Hora actual como "HH:MM" (formato español, 24 h). */

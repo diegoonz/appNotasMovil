@@ -1,22 +1,46 @@
-// Sección AGENDA: organizar el día a día e ideas que surgen de repente. Aspecto de chat.
-import { montarChat } from '../chat.js';
+// Sección AGENDA: apuntes del día a día. Tres pantallas dentro de la misma sección:
+//   inicio -> vista previa de hoy y mañana  |  semana -> otros días  |  dia -> apuntes de un día
+import { hoy, lunesDe } from '../fechas.js';
+import { pintarInicio } from '../agenda/inicio.js';
+import { pintarSemana } from '../agenda/semana.js';
+import { pintarDia } from '../agenda/dia.js';
+
+const PANTALLAS = { inicio: pintarInicio, semana: pintarSemana, dia: pintarDia };
 
 export default {
   id: 'agenda',
   titulo: 'Agenda',
   icono: 'agenda',
-  montar(el) {
-    return montarChat(el, {
-      icono: 'agenda',
-      titulo: 'Agenda',
-      sub: 'Tu día a día e ideas sueltas',
-      placeholder: 'Apunta algo del día…',
-      // Burbujas de ejemplo (no son datos reales)
-      demo: [
-        { de: 'mia', texto: 'Mañana: dentista a las 10:30', hora: '21:42' },
-        { de: 'mia', texto: 'Idea: ordenar la carpeta de proyectos el sábado', hora: '21:43' },
-        { de: 'otra', texto: 'Aquí irá todo lo que apuntes. De momento es solo la maqueta 👋', hora: '21:43' },
-      ],
+  montar(raiz) {
+    const estado = { pantalla: 'inicio', fecha: hoy(), origen: 'inicio' };
+    let ficha = 0;                       // evita que una pantalla lenta pise a otra más nueva
+
+    async function pintar() {
+      const mia = ++ficha;
+      const contenedor = document.createElement('div');
+      contenedor.className = 'agenda-pantalla';
+      await PANTALLAS[estado.pantalla](contenedor, { fecha: estado.fecha, ir, volver });
+      if (mia === ficha) raiz.replaceChildren(contenedor);
+    }
+
+    function ir(pantalla, fecha) {
+      if (pantalla === 'dia' && estado.pantalla !== 'dia') estado.origen = estado.pantalla;
+      estado.pantalla = pantalla;
+      if (fecha) estado.fecha = fecha;
+      return pintar();
+    }
+
+    function volver() {
+      if (estado.pantalla === 'dia' && estado.origen === 'semana') return ir('semana', lunesDe(estado.fecha));
+      return ir('inicio', hoy());
+    }
+
+    // Al volver a la app (por ejemplo al día siguiente) la vista de inicio se actualiza sola
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && raiz.classList.contains('activo') && estado.pantalla === 'inicio') pintar();
     });
+
+    pintar();
+    return { alMostrar: () => { if (estado.pantalla === 'inicio') pintar(); } };
   },
 };

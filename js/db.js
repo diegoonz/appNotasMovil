@@ -1,0 +1,53 @@
+// Base de datos local (IndexedDB). Los datos viven SOLO en este iPhone.
+// Un almacén por sección. Cada registro tiene un `id` numérico automático.
+//
+//   agenda         { id, fecha:'YYYY-MM-DD', texto, hora:'HH:MM'|null, hecho:bool, orden:number }
+//   notas          (Paso siguiente)
+//   recordatorios  (Paso siguiente)
+//   perris         (Paso siguiente)
+
+const NOMBRE = 'appNotasMovil';
+const VERSION = 1;
+let conexion;
+
+export function abrir() {
+  if (conexion) return conexion;
+  conexion = new Promise((resolver, rechazar) => {
+    const peticion = indexedDB.open(NOMBRE, VERSION);
+    peticion.onupgradeneeded = () => {
+      const db = peticion.result;
+      const agenda = db.createObjectStore('agenda', { keyPath: 'id', autoIncrement: true });
+      agenda.createIndex('fecha', 'fecha');
+      for (const nombre of ['notas', 'recordatorios', 'perris']) {
+        db.createObjectStore(nombre, { keyPath: 'id', autoIncrement: true });
+      }
+    };
+    peticion.onsuccess = () => resolver(peticion.result);
+    peticion.onerror = () => rechazar(peticion.error);
+  });
+  return conexion;
+}
+
+// Ejecuta una operación dentro de una transacción y devuelve su resultado
+function operar(almacen, modo, accion) {
+  return abrir().then((db) => new Promise((resolver, rechazar) => {
+    const t = db.transaction(almacen, modo);
+    const peticion = accion(t.objectStore(almacen));
+    t.oncomplete = () => resolver(peticion?.result);
+    t.onerror = () => rechazar(t.error);
+    t.onabort = () => rechazar(t.error);
+  }));
+}
+
+export const listar = (almacen) => operar(almacen, 'readonly', (s) => s.getAll());
+export const listarPor = (almacen, indice, valor) => operar(almacen, 'readonly', (s) => s.index(indice).getAll(valor));
+export const listarRango = (almacen, indice, desde, hasta) =>
+  operar(almacen, 'readonly', (s) => s.index(indice).getAll(IDBKeyRange.bound(desde, hasta)));
+/** Crea (sin id) o actualiza (con id). Devuelve el id. */
+export const guardar = (almacen, objeto) => operar(almacen, 'readwrite', (s) => s.put(objeto));
+export const borrar = (almacen, id) => operar(almacen, 'readwrite', (s) => s.delete(id));
+
+/** Pide a iOS que no borre los datos si falta espacio. */
+export function pedirPersistencia() {
+  navigator.storage?.persist?.().catch(() => {});
+}

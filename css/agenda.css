@@ -1,0 +1,210 @@
+/* Agenda (inicio, semana, día) + piezas que comparten otras secciones (tick, hoja, aviso con botón) */
+
+.agenda-pantalla { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--fondo); }
+
+/* ---------- Botones de cabecera ---------- */
+.atras {
+  flex: none;
+  display: flex; align-items: center;
+  min-height: var(--tactil);
+  margin-left: -8px;
+  padding: 0 6px 0 2px;
+  color: var(--acento-2);
+  font-size: 16px;
+}
+.atras svg { width: 26px; height: 26px; }
+.icono-btn {
+  flex: none;
+  width: var(--tactil); height: var(--tactil);
+  display: grid; place-items: center;
+  border-radius: 50%;
+  color: var(--texto);
+}
+.icono-btn:active { background: rgba(255, 255, 255, 0.08); }
+.icono-btn svg { width: 22px; height: 22px; }
+
+/* ---------- Tick para marcar como hecho ---------- */
+.tick {
+  flex: none;
+  width: var(--tactil); height: var(--tactil);
+  display: grid; place-items: center;
+}
+.tick i {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--texto-2);
+  display: grid; place-items: center;
+  color: transparent;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.tick i svg { width: 14px; height: 14px; }
+.tick[aria-pressed="true"] i {
+  background: linear-gradient(145deg, var(--acento), var(--magenta));
+  border-color: transparent;
+  color: #fff;
+}
+
+/* ---------- Chip de hora ---------- */
+.chip-hora {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 8px;
+  background: rgba(217, 70, 239, 0.18);
+  color: #F0ABFC;
+  font-size: 12.5px; font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.chip-hora.grande { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; font-size: 14px; }
+.chip-hora button { width: 22px; height: 22px; display: grid; place-items: center; color: inherit; }
+.chip-hora button svg { width: 14px; height: 14px; }
+
+/* ---------- Inicio: tarjetas de hoy y mañana ---------- */
+.agenda-inicio { display: flex; flex-direction: column; gap: 14px; }
+.dia-tarjeta {
+  padding: 14px 14px 10px;
+  border-radius: 18px;
+  background: var(--panel);
+  border: 1px solid var(--linea);
+  cursor: pointer;
+}
+.dia-tarjeta:first-child { border-color: rgba(139, 92, 246, 0.45); box-shadow: 0 6px 24px rgba(76, 29, 149, 0.22); }
+.dia-tarjeta:active { background: var(--cabecera); }
+.tarjeta-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.tarjeta-cab h2 { margin: 0; font-size: 22px; font-weight: 700; }
+.tarjeta-cab p { margin: 2px 0 0; font-size: 13.5px; color: var(--texto-2); }
+.cuenta {
+  padding: 2px 10px; border-radius: 10px;
+  background: rgba(139, 92, 246, 0.2); color: #C4B5FD;
+  font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.cuenta:empty { display: none; }
+.previa { list-style: none; margin: 0; padding: 0; }
+.previa li { display: flex; align-items: center; gap: 2px; min-height: 40px; }
+.previa .tick { margin-left: -9px; width: 40px; height: 40px; }
+.previa-texto { flex: 1; min-width: 0; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.previa li.hecha .previa-texto { color: var(--texto-2); text-decoration: line-through; }
+.previa-vacia, .previa-mas { color: var(--texto-2); font-size: 14.5px; padding: 6px 0 8px; min-height: 0 !important; }
+.previa-mas { color: var(--acento-2); }
+
+.agenda-pie { flex: none; padding: 10px calc(16px + var(--sa-right)) 12px calc(16px + var(--sa-left)); background: var(--fondo); }
+.boton-otros {
+  width: 100%;
+  min-height: 52px;
+  display: flex; align-items: center; gap: 12px;
+  padding: 0 14px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, var(--burbuja-mia-2), var(--burbuja-mia));
+  font-size: 17px; font-weight: 600;
+}
+.boton-otros span { flex: 1; text-align: left; }
+.boton-otros svg { width: 22px; height: 22px; opacity: 0.9; }
+
+/* ---------- Semana ---------- */
+.selector-semana {
+  flex: none;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px calc(10px + var(--sa-right)) 2px calc(10px + var(--sa-left));
+}
+.selector-semana .rango { min-height: var(--tactil); padding: 0 14px; font-size: 17px; font-weight: 600; }
+.semana-lista { display: flex; flex-direction: column; gap: 8px; }
+.semana-fila {
+  display: flex; align-items: center; gap: 14px;
+  min-height: 62px;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: var(--panel);
+  border: 1px solid var(--linea);
+  text-align: left;
+}
+.semana-fila:active { background: var(--cabecera); }
+.semana-fila.pasado { opacity: 0.6; }
+.semana-fila.es-hoy { border-color: rgba(139, 92, 246, 0.6); background: linear-gradient(160deg, rgba(91, 33, 182, 0.35), var(--panel)); }
+.semana-num {
+  flex: none;
+  width: 40px; height: 40px;
+  display: grid; place-items: center;
+  border-radius: 12px;
+  background: var(--cabecera);
+  font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.es-hoy .semana-num { background: linear-gradient(145deg, var(--acento), var(--magenta)); color: #fff; }
+.semana-nom { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.semana-nom strong { font-size: 17px; font-weight: 600; }
+.semana-nom small { font-size: 13px; color: var(--texto-2); }
+.semana-estado { font-size: 15px; color: var(--texto-2); font-variant-numeric: tabular-nums; }
+.semana-estado.completo { color: var(--ok); }
+
+/* ---------- Día (chat con ticks) ---------- */
+.burbuja.fila { display: flex; align-items: center; gap: 0; padding: 2px 12px 2px 0; max-width: 92%; }
+.burbuja.fila .tick { margin: 0 -4px 0 0; }
+.fila-cuerpo {
+  flex: 1; min-width: 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-height: var(--tactil);
+  padding: 6px 0;
+  text-align: left;
+  user-select: text; -webkit-user-select: text;
+}
+.fila-cuerpo .texto { font-size: 16px; line-height: 1.3; }
+.burbuja.fila.hecha .texto { color: rgba(233, 237, 239, 0.5); text-decoration: line-through; }
+.burbuja.fila.hecha { filter: saturate(0.6); }
+.dia-vacio {
+  margin: auto; padding: 16px 28px; max-width: 30ch; text-align: center;
+  border-radius: 12px; background: rgba(32, 44, 51, 0.88); color: var(--texto-2); font-size: 14.5px;
+}
+
+.estado-caja {
+  flex: none;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 6px calc(12px + var(--sa-right)) 0 calc(12px + var(--sa-left));
+  background: var(--panel);
+  font-size: 13px; color: var(--texto-2);
+}
+.estado-caja[hidden] { display: none; }
+.barra-cancelar { margin-left: auto; min-height: 32px; padding: 0 6px; color: var(--acento-2); font-size: 14px; }
+.reloj {
+  position: relative;
+  flex: none;
+  width: var(--tactil); height: var(--tactil);
+  display: grid; place-items: center;
+  border-radius: 50%;
+  color: var(--texto-2);
+}
+.reloj svg { width: 24px; height: 24px; }
+.reloj input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; }
+
+/* ---------- Hoja de opciones ---------- */
+.hoja-fondo {
+  position: fixed; inset: 0; z-index: 50;
+  display: flex; align-items: flex-end;
+  background: rgba(0, 0, 0, 0.55);
+  animation: aparece 0.15s ease;
+}
+.hoja {
+  width: 100%;
+  padding: 8px calc(12px + var(--sa-right)) calc(12px + var(--sa-bottom)) calc(12px + var(--sa-left));
+  display: flex; flex-direction: column; gap: 6px;
+  background: var(--panel);
+  border-radius: 20px 20px 0 0;
+  border-top: 1px solid var(--linea);
+  animation: sube 0.2s ease;
+}
+.hoja-titulo {
+  margin: 8px 8px 4px;
+  color: var(--texto-2); font-size: 14px; text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.hoja button {
+  min-height: 52px;
+  border-radius: 14px;
+  background: var(--cabecera);
+  font-size: 17px;
+}
+.hoja button.peligro { color: var(--peligro); }
+.hoja button.cancelar { margin-top: 4px; background: transparent; color: var(--acento-2); font-weight: 600; }
+@keyframes aparece { from { opacity: 0; } }
+@keyframes sube { from { transform: translateY(40px); } }
+
+/* ---------- Aviso con botón (Deshacer) ---------- */
+#toast.con-accion { pointer-events: auto; display: flex; align-items: center; gap: 14px; }
+#toast button { min-height: var(--tactil); margin: -10px -8px -10px 0; padding: 0 10px; color: var(--acento-2); font-weight: 600; }

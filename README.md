@@ -20,7 +20,8 @@ HTML + CSS + JavaScript puro (módulos ES), sin frameworks ni compilación: GitH
 | `css/chat.css` | Burbujas, caja de texto y fondo doodle de los chats. |
 | `js/app.js` | Arranque: registra secciones, ajusta el teclado de iOS y el service worker. |
 | `js/router.js` | Barra inferior y cambio de sección sin recargar (recuerda la sección por `#hash`). |
-| `js/chat.js` | Componente de chat compartido por Agenda y Claude. |
+| `js/claude/` | Sección Claude: `datos.js` (almacén `claude`) y `texto.js` (enlaces, etiquetas y días). |
+| `js/pulsacion.js` | Pulsación larga (la usa Claude). |
 | `js/ui.js`, `js/icons.js` | Cabecera, estado vacío, aviso breve e iconos SVG. |
 | `js/atajos.js` | Preparado para el Paso 4 (URL `shortcuts://run-shortcut`). Aún no se usa. |
 | `js/vistas/*.js` | Un módulo por sección. |

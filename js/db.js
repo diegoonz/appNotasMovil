@@ -4,26 +4,40 @@
 //   agenda         { id, fecha:'YYYY-MM-DD', texto, hora:'HH:MM'|null, hecho:bool, orden:number }
 //   notas          { id, texto, fijada:bool, creada:timestamp, editada:timestamp }
 //                  (el título es la primera línea no vacía del texto; no se guarda aparte)
+//   claude         { id, texto, creado:timestamp, fijado:bool }   índice: creado (desde la v2)
 //   recordatorios  (Paso siguiente)
 //   perris         (Paso siguiente)
 
 const NOMBRE = 'appNotasMovil';
-const VERSION = 1;
+const VERSION = 2;
+// Historial de versiones (nunca se borra nada al subir de versión: cada bloque solo crea lo nuevo)
+//   v1: agenda (índice fecha), notas, recordatorios, perris
+//   v2: claude (índice creado)
 let conexion;
 
 export function abrir() {
   if (conexion) return conexion;
   conexion = new Promise((resolver, rechazar) => {
     const peticion = indexedDB.open(NOMBRE, VERSION);
-    peticion.onupgradeneeded = () => {
+    peticion.onupgradeneeded = (evento) => {
       const db = peticion.result;
-      const agenda = db.createObjectStore('agenda', { keyPath: 'id', autoIncrement: true });
-      agenda.createIndex('fecha', 'fecha');
-      for (const nombre of ['notas', 'recordatorios', 'perris']) {
-        db.createObjectStore(nombre, { keyPath: 'id', autoIncrement: true });
+      const antes = evento.oldVersion;       // 0 = instalación nueva; 1 = ya tenía la v1 con datos
+      if (antes < 1) {
+        const agenda = db.createObjectStore('agenda', { keyPath: 'id', autoIncrement: true });
+        agenda.createIndex('fecha', 'fecha');
+        for (const nombre of ['notas', 'recordatorios', 'perris']) {
+          db.createObjectStore(nombre, { keyPath: 'id', autoIncrement: true });
+        }
+      }
+      if (antes < 2) {
+        const claude = db.createObjectStore('claude', { keyPath: 'id', autoIncrement: true });
+        claude.createIndex('creado', 'creado');
       }
     };
-    peticion.onsuccess = () => resolver(peticion.result);
+    peticion.onsuccess = () => {
+      peticion.result.onversionchange = () => peticion.result.close();   // deja que otra pestaña actualice la BD
+      resolver(peticion.result);
+    };
     peticion.onerror = () => rechazar(peticion.error);
   });
   return conexion;

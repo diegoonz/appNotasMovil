@@ -3,7 +3,7 @@
  * >>> SUBE ESTE NÚMERO cada vez que cambies algo (HTML, CSS, JS, iconos...). <<<
  * Al cambiar, el iPhone descarga todo de nuevo y borra la caché antigua.
  */
-const CACHE_VERSION = 5;
+const CACHE_VERSION = 6;
 const CACHE = `appnotas-v${CACHE_VERSION}`;
 
 // Todo lo que la app necesita para abrir sin conexión (rutas relativas al sw.js)
@@ -59,15 +59,23 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Primero la caché; si no está, red. Las navegaciones sin red caen en index.html.
+// Primero la red (así siempre ves la última versión); si no hay conexión, la caché.
+// Lo que baja bien se guarda en la caché para la próxima vez sin conexión.
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then((hit) => {
-      if (hit) return hit;
-      return fetch(e.request).catch(() =>
-        e.request.mode === 'navigate' ? caches.match('index.html') : Response.error()
-      );
-    })
+    fetch(e.request, { cache: 'no-cache' })
+      .then((resp) => {
+        if (resp.ok && new URL(e.request.url).origin === location.origin) {
+          const copia = resp.clone();
+          caches.open(CACHE).then((c) => c.put(e.request, copia));
+        }
+        return resp;
+      })
+      .catch(() =>
+        caches.match(e.request, { ignoreSearch: true }).then((hit) =>
+          hit || (e.request.mode === 'navigate' ? caches.match('index.html') : Response.error())
+        )
+      )
   );
 });

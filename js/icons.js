@@ -14,6 +14,9 @@ export const iconos = {
   derecha: svg('<path d="m9 5 7 7-7 7"/>'),
   reloj: svg('<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>'),
   cerrar: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
+  chincheta: svg('<path d="M9 3.500h6l-1 6 3 3.500H7l3-3.500z"/><path d="M12 13v7.500"/>'),
+  puntos: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.500" cy="12" r="1.800"/><circle cx="12" cy="12" r="1.800"/><circle cx="18.500" cy="12" r="1.800"/></svg>`,
+  buscar: svg('<circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/>'),
   mas: svg('<path d="M12 5v14M5 12h14"/>'),
   doble: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 12.500 4 4L14 8.500M10 16l.7.7L18.500 8.500M21.500 8.500l-8 8"/></svg>`,
 };

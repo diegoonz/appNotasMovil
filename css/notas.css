@@ -1,0 +1,94 @@
+/* Notas: buscador, tarjetas de la lista y editor a pantalla completa */
+
+/* ---------- Buscador ---------- */
+.notas-buscar {
+  flex: none;
+  display: flex; align-items: center; gap: 8px;
+  margin: 12px calc(16px + var(--sa-right)) 0 calc(16px + var(--sa-left));
+  padding: 0 12px;
+  min-height: 40px;
+  background: var(--panel);
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  color: var(--texto-2);
+}
+.notas-buscar[hidden] { display: none; }
+.notas-buscar svg { flex: none; width: 18px; height: 18px; }
+.notas-buscar input {
+  flex: 1; min-width: 0;
+  height: 38px;
+  border: 0; outline: 0;
+  background: transparent;
+  font-size: 16px;                       /* 16px o más: si no, iOS hace zoom al enfocar */
+  -webkit-appearance: none; appearance: none;
+}
+.notas-buscar input::placeholder { color: var(--texto-2); }
+
+/* ---------- Lista ---------- */
+.notas-grupo + .notas-grupo { margin-top: 18px; }
+.notas-grupo h2 {
+  display: flex; align-items: center; gap: 6px;
+  margin: 0 4px 8px;
+  font-size: 13px; font-weight: 600; letter-spacing: 0.02em;
+  color: var(--texto-2);
+}
+.notas-grupo h2 svg { width: 15px; height: 15px; color: var(--acento-2); }
+
+.nota-tarjeta {
+  width: 100%;
+  display: flex; align-items: baseline; gap: 10px;
+  margin-bottom: 8px;
+  padding: 12px 14px;
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  -webkit-touch-callout: none;           /* la pulsación larga abre nuestra hoja, no el menú de iOS */
+}
+.nota-tarjeta:active { background: var(--cabecera); }
+.nota-cont { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.nota-cont strong {
+  font-size: 16px; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.nota-resto {
+  min-height: 1.35em;
+  font-size: 14px; color: var(--texto-2);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.nota-fecha { flex: none; font-size: 13px; color: var(--texto-2); }
+.notas-sin { margin: 40px 0; text-align: center; color: var(--texto-2); font-size: 15px; }
+
+/* ---------- Editor ---------- */
+.nota-editor {
+  position: absolute; inset: 0; z-index: 5;
+  display: flex; flex-direction: column;
+  background: var(--fondo);
+}
+.nota-relleno { flex: 1; }
+.nota-estado {
+  flex: none;
+  margin: 0;
+  min-height: 24px;
+  padding: 6px calc(16px + var(--sa-right)) 0 calc(16px + var(--sa-left));
+  font-size: 12px; color: var(--texto-2);
+}
+.nota-area {
+  flex: 1; min-height: 0;
+  width: 100%;
+  resize: none;
+  border: 0; outline: 0;
+  background: transparent;
+  padding: 6px calc(16px + var(--sa-right)) calc(16px + var(--sa-bottom)) calc(16px + var(--sa-left));
+  font-size: 17px;                       /* ≥16px: evita el zoom de iOS al enfocar */
+  line-height: 1.5;
+  color: var(--texto);
+  caret-color: var(--acento-2);
+  -webkit-appearance: none; appearance: none;
+  border-radius: 0;
+}
+.nota-area::placeholder { color: var(--texto-2); }
+
+/* Con el editor abierto no hay barra inferior, y con el teclado no hace falta margen de la barra de inicio */
+body.editando-nota #nav { display: none; }
+body.teclado .nota-area { padding-bottom: 16px; }

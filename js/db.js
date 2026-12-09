@@ -2,7 +2,8 @@
 // Un almacén por sección. Cada registro tiene un `id` numérico automático.
 //
 //   agenda         { id, fecha:'YYYY-MM-DD', texto, hora:'HH:MM'|null, hecho:bool, orden:number }
-//   notas          (Paso siguiente)
+//   notas          { id, texto, fijada:bool, creada:timestamp, editada:timestamp }
+//                  (el título es la primera línea no vacía del texto; no se guarda aparte)
 //   recordatorios  (Paso siguiente)
 //   perris         (Paso siguiente)
 

@@ -20,7 +20,11 @@ export default {
       const contenedor = document.createElement('div');
       contenedor.className = 'agenda-pantalla';
       await PANTALLAS[estado.pantalla](contenedor, { fecha: estado.fecha, ir, volver });
-      if (mia === ficha) raiz.replaceChildren(contenedor);
+      if (mia !== ficha) return;
+      raiz.replaceChildren(contenedor);
+      // Ya en el DOM: un día con muchos apuntes se abre mostrando el último
+      const chat = contenedor.querySelector('.chat-mensajes');
+      if (chat) chat.scrollTop = chat.scrollHeight;
     }
 
     function ir(pantalla, fecha) {

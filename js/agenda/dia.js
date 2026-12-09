@@ -82,8 +82,9 @@ export async function pintarDia(el, { fecha, ir, volver }) {
     const manana = sumar(fecha, 1);
     hoja(it.texto, [
       { texto: 'Editar', fn: () => empezarEdicion(it) },
-      { texto: 'Pasar al día siguiente', fn: async () => { await datos.mover(it, manana); toast(`Pasado al ${nombreDia(manana).toLowerCase()}`); recargar({ abajo: false }); } },
+      { texto: 'Pasar al día siguiente', fn: async () => { if (editando?.id === it.id) terminarEdicion(); await datos.mover(it, manana); toast(`Pasado al ${nombreDia(manana).toLowerCase()}`); recargar({ abajo: false }); } },
       { texto: 'Borrar', peligro: true, fn: async () => {
+        if (editando?.id === it.id) terminarEdicion();
         await datos.quitar(it.id);
         recargar({ abajo: false });
         toast('Apunte borrado', { texto: 'Deshacer', fn: async () => { await datos.restaurar(it); recargar({ abajo: false }); } });
@@ -166,6 +167,9 @@ export async function pintarDia(el, { fecha, ir, volver }) {
     e.preventDefault();
     const t = texto.value.trim();
     if (!t) return;
+    // Se vacía la caja ANTES del primer await: un segundo toque rápido ya no encuentra texto (sin duplicados)
+    texto.value = '';
+    ajustar();
     if (editando) {
       const [primera, ...resto] = datos.dividir(t);
       if (primera) {

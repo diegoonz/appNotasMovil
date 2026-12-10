@@ -1,0 +1,37 @@
+/* Compras: checklist de la compra. Reutiliza .tick, .chat-caja y .estado-caja de otras secciones. */
+
+.compras .scroll { padding-bottom: 12px; }
+.compra-lista { list-style: none; margin: 0; padding: 0; }
+.compra-fila {
+  display: flex; align-items: center; gap: 2px;
+  margin-bottom: 6px;
+  background: var(--panel);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+}
+.compra-fila .tick { margin-left: 2px; }
+.compra-texto {
+  flex: 1; min-width: 0;
+  min-height: var(--tactil);
+  padding: 8px 14px 8px 2px;
+  text-align: left;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+  -webkit-touch-callout: none;          /* la pulsación larga abre nuestra hoja, no el menú de iOS */
+  user-select: none; -webkit-user-select: none;
+}
+.compra-fila.hecha .compra-texto { color: var(--texto-2); text-decoration: line-through; }
+.compra-fila.hecha { opacity: 0.7; }
+.compra-todo { margin: 28px 0 22px; text-align: center; color: var(--texto-2); font-size: 15px; }
+
+.compra-hechos { margin-top: 14px; }
+.compra-hechos-cab { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 4px; }
+.compra-plegar {
+  display: flex; align-items: center; gap: 4px;
+  min-height: var(--tactil);
+  color: var(--texto-2);
+  font-size: 13px; font-weight: 600; letter-spacing: 0.02em;
+}
+.compra-plegar svg { width: 16px; height: 16px; transition: transform 0.15s ease; }
+.compra-plegar[aria-expanded="true"] svg { transform: rotate(90deg); }
+.compra-vaciar { min-height: var(--tactil); padding: 0 8px; color: var(--peligro); font-size: 14px; font-weight: 600; }

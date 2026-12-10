@@ -1,5 +1,6 @@
 // Piezas de interfaz pequeñas que usan varias secciones
 import { iconos } from './icons.js';
+import { apilar } from './atras.js';
 
 /** Cabecera de una pantalla. */
 export function cabecera({ icono, titulo, sub }) {
@@ -67,7 +68,8 @@ export function hoja(titulo, opciones) {
   cab.className = 'hoja-titulo';
   cab.textContent = titulo;
   panel.append(cab);
-  const cerrar = () => fondo.remove();
+  const quitarAtras = apilar(() => { cerrar(); return true; });
+  const cerrar = () => { quitarAtras(); fondo.remove(); };
   for (const o of opciones) {
     const b = document.createElement('button');
     b.type = 'button';

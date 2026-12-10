@@ -1,0 +1,249 @@
+// Sección COMPRAS: lista de la compra tipo checklist. Se marca con el círculo; lo marcado baja a
+// «En el carro» y se puede vaciar de una vez. Escribir y pulsar intro añade y deja el teclado abierto.
+import { cabecera, estadoVacio, toast, hoja } from '../ui.js';
+import { iconos } from '../icons.js';
+import { pulsacionLarga } from '../pulsacion.js';
+import { apilar } from '../atras.js';
+import * as datos from '../compras/datos.js';
+
+export default {
+  id: 'compras',
+  titulo: 'Compras',
+  icono: 'compras',
+  montar(el) {
+    el.classList.add('compras');
+
+    let pendientes = [];
+    let hechos = [];
+    let verHechos = true;
+    let editando = null;                 // artículo que se está editando (o null)
+    let version = 0;                     // evita que una carga lenta pise a otra más nueva
+
+    const cab = cabecera({ icono: 'compras', titulo: 'Compras', sub: 'Lista de la compra' });
+    const sub = cab.querySelector('.sub');
+
+    const zona = document.createElement('div');
+    zona.className = 'scroll';
+
+    const barra = document.createElement('div');
+    barra.className = 'estado-caja';
+    barra.hidden = true;
+
+    const caja = document.createElement('form');
+    caja.className = 'chat-caja';
+    caja.innerHTML = `
+      <textarea rows="1" enterkeyhint="send" autocapitalize="sentences" aria-label="Añadir a la lista"></textarea>
+      <button class="enviar" type="submit" aria-label="Añadir" disabled>${iconos.mas}</button>`;
+    const texto = caja.querySelector('textarea');
+    texto.placeholder = 'Añadir a la lista…';
+    const enviar = caja.querySelector('.enviar');
+
+    el.append(cab, zona, barra, caja);
+
+    async function recargar() {
+      const mia = ++version;
+      const r = await datos.listarTodo();
+      if (mia !== version) return;
+      ({ pendientes, hechos } = r);
+      pintar();
+    }
+
+    // ---------- Pintar ----------
+    function fila(c) {
+      const li = document.createElement('li');
+      li.className = 'compra-fila';
+      li.classList.toggle('hecha', c.hecho);
+
+      const tick = document.createElement('button');
+      tick.type = 'button';
+      tick.className = 'tick';
+      tick.setAttribute('aria-label', c.hecho ? 'Volver a la lista' : 'Marcar como comprado');
+      tick.setAttribute('aria-pressed', String(c.hecho));
+      tick.innerHTML = `<i>${iconos.check}</i>`;
+      tick.addEventListener('click', () => marcar(c));
+
+      const cuerpo = document.createElement('button');
+      cuerpo.type = 'button';
+      cuerpo.className = 'compra-texto';
+      cuerpo.textContent = c.texto;                      // textContent: nunca HTML
+      cuerpo.addEventListener('click', () => opciones(c));
+      pulsacionLarga(cuerpo, () => opciones(c));
+
+      li.append(tick, cuerpo);
+      return li;
+    }
+
+    function pintar() {
+      sub.textContent = pendientes.length
+        ? `${pendientes.length} por comprar`
+        : hechos.length ? 'Todo comprado' : 'Lista de la compra';
+      if (!pendientes.length && !hechos.length) {
+        zona.replaceChildren(estadoVacio({
+          icono: 'compras',
+          titulo: 'Lista vacía',
+          texto: 'Escribe abajo lo que tienes que comprar. Marca el círculo al ponerlo en el carro.',
+        }));
+        return;
+      }
+      const partes = [];
+      if (pendientes.length) {
+        const ul = document.createElement('ul');
+        ul.className = 'compra-lista';
+        ul.append(...pendientes.map(fila));
+        partes.push(ul);
+      } else {
+        const p = document.createElement('p');
+        p.className = 'compra-todo';
+        p.textContent = 'Nada pendiente. ¡Todo comprado!';
+        partes.push(p);
+      }
+      if (hechos.length) {
+        const s = document.createElement('section');
+        s.className = 'compra-hechos';
+        const cabH = document.createElement('div');
+        cabH.className = 'compra-hechos-cab';
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'compra-plegar';
+        b.setAttribute('aria-expanded', String(verHechos));
+        b.innerHTML = iconos.derecha;
+        b.append(`En el carro (${hechos.length})`);
+        b.addEventListener('click', () => { verHechos = !verHechos; pintar(); });
+        const vaciar = document.createElement('button');
+        vaciar.type = 'button';
+        vaciar.className = 'compra-vaciar';
+        vaciar.textContent = 'Vaciar';
+        vaciar.addEventListener('click', vaciarHechos);
+        cabH.append(b, vaciar);
+        s.append(cabH);
+        if (verHechos) {
+          const ul = document.createElement('ul');
+          ul.className = 'compra-lista';
+          ul.append(...hechos.map(fila));
+          s.append(ul);
+        }
+        partes.push(s);
+      }
+      zona.replaceChildren(...partes);
+    }
+
+    // ---------- Acciones ----------
+    async function marcar(c) {
+      // Primero se ve el cambio (sin esperar a la base de datos) y luego se guarda
+      const orden = (a, b) => a.creado - b.creado || a.id - b.id;
+      if (c.hecho) { hechos = hechos.filter((x) => x !== c); c.hecho = false; c.hechoEn = null; pendientes = [...pendientes, c].sort(orden); }
+      else { pendientes = pendientes.filter((x) => x !== c); c.hecho = true; c.hechoEn = Date.now(); hechos = [c, ...hechos]; }
+      pintar();
+      try { await datos.actualizar(c); } catch (e) { console.error(e); toast('No se pudo guardar'); recargar(); }
+    }
+
+    async function vaciarHechos() {
+      const copia = [...hechos];
+      for (const c of copia) await datos.quitar(c.id);
+      hechos = [];
+      pintar();
+      toast(`${copia.length} ${copia.length === 1 ? 'artículo quitado' : 'artículos quitados'}`, {
+        texto: 'Deshacer',
+        fn: async () => { for (const c of copia) await datos.restaurar(c); recargar(); },
+      });
+    }
+
+    function opciones(c) {
+      hoja(c.texto, [
+        { texto: 'Editar', fn: () => empezarEdicion(c) },
+        { texto: 'Borrar', peligro: true, fn: () => borrar(c) },
+      ]);
+    }
+
+    async function borrar(c) {
+      if (editando?.id === c.id) terminarEdicion();
+      const copia = { ...c };
+      await datos.quitar(c.id);
+      await recargar();
+      toast('Quitado de la lista', { texto: 'Deshacer', fn: async () => { await datos.restaurar(copia); recargar(); } });
+    }
+
+    // ---------- Caja de escribir ----------
+    function ajustar() {
+      texto.style.height = 'auto';
+      texto.style.height = Math.min(texto.scrollHeight, 132) + 'px';
+      enviar.disabled = texto.value.trim() === '';
+    }
+    function pintarBarra() {
+      barra.replaceChildren();
+      barra.hidden = !editando;
+      if (!editando) return;
+      const t = document.createElement('span');
+      t.className = 'chip-hora grande';
+      t.textContent = 'Editando artículo';
+      const c = document.createElement('button');
+      c.type = 'button';
+      c.className = 'barra-cancelar';
+      c.textContent = 'Cancelar';
+      c.addEventListener('click', terminarEdicion);
+      barra.append(t, c);
+    }
+    function empezarEdicion(c) {
+      editando = c;
+      texto.value = c.texto;
+      pintarBarra();
+      ajustar();
+      texto.focus();
+    }
+    function terminarEdicion() {
+      editando = null;
+      texto.value = '';
+      pintarBarra();
+      ajustar();
+    }
+
+    texto.addEventListener('input', ajustar);
+    // Intro = añadir (como en una lista de la compra). Mayús+intro, o pegar varias líneas, hace varios artículos.
+    texto.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); caja.requestSubmit(); }
+    });
+
+    caja.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const lineas = datos.dividir(texto.value);
+      if (!lineas.length) return;
+      // Se vacía la caja ANTES del primer await: un segundo toque rápido ya no encuentra texto (sin duplicados)
+      texto.value = '';
+      ajustar();
+      if (editando) {
+        const c = editando;
+        const [primera, ...resto] = lineas;
+        if (pendientes.some((x) => x.id !== c.id && x.texto.toLocaleLowerCase('es') === primera.toLocaleLowerCase('es'))) {
+          texto.value = primera; ajustar(); toast('Ya hay otro igual en la lista'); return;
+        }
+        c.texto = primera;
+        editando = null;
+        pintarBarra();
+        await datos.actualizar(c);
+        for (const t of resto) await datos.crear(t);
+      } else {
+        const ya = new Set(pendientes.map((c) => c.texto.toLocaleLowerCase('es')));
+        let repetidos = 0;
+        for (const t of lineas) {
+          if (ya.has(t.toLocaleLowerCase('es'))) { repetidos++; continue; }
+          ya.add(t.toLocaleLowerCase('es'));
+          await datos.crear(t);
+        }
+        if (repetidos) toast(repetidos === 1 ? 'Ya estaba en la lista' : `${repetidos} ya estaban en la lista`);
+      }
+      await recargar();
+      zona.scrollTop = 0;
+      texto.focus();                       // el teclado se queda abierto para seguir añadiendo
+    });
+
+    // Atrás (botón o gesto) cancela una edición a medias; al volver a la sección tampoco queda colgada
+    apilar(() => {
+      if (!editando || !el.classList.contains('activo')) return false;
+      terminarEdicion();
+      return true;
+    });
+
+    recargar();
+    return { alMostrar: () => { if (editando) terminarEdicion(); return recargar(); } };
+  },
+};

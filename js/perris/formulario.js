@@ -1,6 +1,7 @@
 // Hoja de formulario de Perris: sirve para apuntar una deuda, añadir una a una persona,
 // registrar un pago y editar un movimiento (cambia qué campos se ven). Vive DENTRO de la
 // pantalla (no pegada al body) para que el teclado de iOS no la tape.
+import { apilar } from '../atras.js';
 import { limpiarNombre, clavePersona, parseCentimos } from './datos.js';
 
 /**
@@ -102,7 +103,8 @@ export function abrirFormulario(el, o) {
   el.append(fondo);
   pintarSugerencias();
 
-  const cerrar = () => fondo.remove();
+  const quitarAtras = apilar(() => { cerrar(); return true; });
+  const cerrar = () => { quitarAtras(); fondo.remove(); };
   cancelar.addEventListener('click', cerrar);
   fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrar(); });
 

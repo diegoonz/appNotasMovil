@@ -5,6 +5,7 @@ import { toast, hoja } from '../ui.js';
 import { pulsacionLarga } from '../pulsacion.js';
 import { copiar } from '../notas/editor.js';
 import { fechaCorta } from '../notas/datos.js';
+import { apilar } from '../atras.js';
 import * as datos from './datos.js';
 
 /**
@@ -19,7 +20,7 @@ export function abrirFicha(raiz, ctx, clave, alCerrar) {
   const cab = document.createElement('header');
   cab.className = 'cabecera';
   cab.innerHTML = `
-    <button class="atras" type="button" aria-label="Volver a Perris">${iconos.izquierda}<span>Perris</span></button>
+    <button class="atras" type="button" aria-label="Atrás">${iconos.izquierda}<span>Atrás</span></button>
     <div class="titulos"><h1></h1><p class="sub"></p></div>`;
   const h1 = cab.querySelector('h1');
   const sub = cab.querySelector('.sub');
@@ -33,11 +34,13 @@ export function abrirFicha(raiz, ctx, clave, alCerrar) {
   function cerrar() {
     if (cerrado) return;
     cerrado = true;
+    quitarAtras();
     window.removeEventListener('popstate', cerrar);
     ficha.remove();
     alCerrar?.();
   }
   window.addEventListener('popstate', cerrar);
+  const quitarAtras = apilar(() => { history.back(); return true; });
   cab.querySelector('.atras').addEventListener('click', () => history.back());
 
   // ---------- Acciones ----------
@@ -72,12 +75,23 @@ export function abrirFicha(raiz, ctx, clave, alCerrar) {
     });
   }
 
+  let saldando = false;
   async function saldarTodo() {
-    const p = persona();
-    const sentido = datos.sentidoPago(p.saldo);
-    if (!sentido) { toast('Está en paz: no queda nada por saldar'); return; }
-    const m = await datos.crear({ persona: p.nombre, concepto: 'Saldado', centimos: Math.abs(p.saldo), tipo: 'pago', sentido });
-    await ctx.recargar();
+    if (saldando) return;                                          // un segundo toque no crea un segundo pago (dejaría la deuda al revés)
+    saldando = true;
+    try {
+      const p = persona();
+      const sentido = datos.sentidoPago(p.saldo);
+      if (!sentido) { toast('Está en paz: no queda nada por saldar'); return; }
+      const m = await datos.crear({ persona: p.nombre, concepto: 'Saldado', centimos: Math.abs(p.saldo), tipo: 'pago', sentido });
+      await ctx.recargar();
+      avisoSaldado(p, m);
+    } finally {
+      saldando = false;
+    }
+  }
+
+  function avisoSaldado(p, m) {
     toast(`Saldado con ${p.nombre}`, { texto: 'Deshacer', fn: async () => { await datos.quitar(m.id); await ctx.recargar(); } });
   }
 

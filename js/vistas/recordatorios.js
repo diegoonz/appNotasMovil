@@ -6,6 +6,7 @@ import { iconos } from '../icons.js';
 import { pulsacionLarga } from '../pulsacion.js';
 import { copiar } from '../notas/editor.js';
 import { lanzarAtajo } from '../atajos.js';
+import { apilar } from '../atras.js';
 import * as datos from '../recordatorios/datos.js';
 
 const GRUPOS = [
@@ -237,7 +238,8 @@ export default {
         dt.hidden = sel !== 'elegir';
         guardar.disabled = !campo.value.trim();
       }
-      const cerrar = () => fondo.remove();
+      const quitarAtras = apilar(() => { cerrar(); return true; });
+      const cerrar = () => { quitarAtras(); fondo.remove(); };
       campo.addEventListener('input', actualizar);
       cancelar.addEventListener('click', cerrar);
       fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrar(); });
@@ -254,11 +256,12 @@ export default {
         cerrar();
         if (r) {
           const cambiado = texto !== r.texto || cuando !== r.cuando;
+          const estabaEnviado = r.enviado;
           r.texto = texto; r.cuando = cuando;
           if (cambiado) r.enviado = false;                          // el de Apple ya no coincide
           await datos.actualizar(r);
           await recargar();
-          if (cambiado) toast('Cambiado aquí. Usa «Reenviar» para crearlo otra vez en Recordatorios de Apple');
+          if (cambiado && estabaEnviado) toast('Cambiado aquí. Usa «Reenviar» para crearlo otra vez en Recordatorios de Apple');
         } else {
           const nuevo = await datos.crear({ texto, cuando });
           await recargar();

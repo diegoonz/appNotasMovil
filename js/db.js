@@ -5,16 +5,19 @@
 //   notas          { id, texto, fijada:bool, creada:timestamp, editada:timestamp }
 //                  (el título es la primera línea no vacía del texto; no se guarda aparte)
 //   claude         { id, texto, creado:timestamp, fijado:bool }   índice: creado (desde la v2)
+//                  (sección retirada en la v3: el almacén se conserva y sus mensajes pasan a una nota, ver migracion.js)
+//   compras        { id, texto, hecho:bool, creado:timestamp, hechoEn:timestamp|null }   (desde la v3)
 //   recordatorios  (Paso siguiente)
 //   perris         { id, persona, concepto, centimos:entero>0, tipo:'me-deben'|'debo'|'pago',
 //                    sentido:'me-pagan'|'pago-yo' (solo en pago), fecha:timestamp }
 //                  (sin índices: las personas se agrupan al vuelo; no hizo falta subir VERSION)
 
 const NOMBRE = 'appNotasMovil';
-const VERSION = 2;
+const VERSION = 3;
 // Historial de versiones (nunca se borra nada al subir de versión: cada bloque solo crea lo nuevo)
 //   v1: agenda (índice fecha), notas, recordatorios, perris
 //   v2: claude (índice creado)
+//   v3: compras
 let conexion;
 
 export function abrir() {
@@ -34,6 +37,9 @@ export function abrir() {
       if (antes < 2) {
         const claude = db.createObjectStore('claude', { keyPath: 'id', autoIncrement: true });
         claude.createIndex('creado', 'creado');
+      }
+      if (antes < 3) {
+        db.createObjectStore('compras', { keyPath: 'id', autoIncrement: true });
       }
     };
     peticion.onsuccess = () => {

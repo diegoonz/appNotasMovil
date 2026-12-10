@@ -1,6 +1,7 @@
 // Sección AGENDA: apuntes del día a día. Tres pantallas dentro de la misma sección:
 //   inicio -> vista previa de hoy y mañana  |  semana -> otros días  |  dia -> apuntes de un día
 import { hoy, lunesDe } from '../fechas.js';
+import { apilar } from '../atras.js';
 import { pintarInicio } from '../agenda/inicio.js';
 import { pintarSemana } from '../agenda/semana.js';
 import { pintarDia } from '../agenda/dia.js';
@@ -38,6 +39,13 @@ export default {
       if (estado.pantalla === 'dia' && estado.origen === 'semana') return ir('semana', lunesDe(estado.fecha));
       return ir('inicio', hoy());
     }
+
+    // Gesto atrás: de un día o de la semana se vuelve un paso; en el inicio no hay a dónde volver
+    apilar(() => {
+      if (!raiz.classList.contains('activo') || estado.pantalla === 'inicio') return false;
+      volver();
+      return true;
+    });
 
     // Al volver a la app (por ejemplo al día siguiente) la vista de inicio se actualiza sola
     document.addEventListener('visibilitychange', () => {

@@ -10,7 +10,7 @@ export async function pintarSemana(el, { fecha, ir, volver }) {
   const cab = document.createElement('header');
   cab.className = 'cabecera';
   cab.innerHTML = `
-    <button class="atras" type="button" aria-label="Volver a Agenda">${iconos.izquierda}<span>Agenda</span></button>
+    <button class="atras" type="button" aria-label="Atrás">${iconos.izquierda}<span>Atrás</span></button>
     <div class="titulos"><h1>Otros días</h1><p class="sub"></p></div>`;
   cab.querySelector('.sub').textContent = mesAnio(sumar(lunes, 3));   // mitad de semana: así una semana a caballo de dos meses/años muestra el que predomina
   cab.querySelector('.atras').addEventListener('click', volver);

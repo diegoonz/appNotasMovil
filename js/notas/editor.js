@@ -2,6 +2,7 @@
 // guardado automático y botón atrás del sistema (history) además del botón de la cabecera.
 import { iconos } from '../icons.js';
 import { hoja, toast } from '../ui.js';
+import { apilar } from '../atras.js';
 import * as datos from './datos.js';
 
 const ESPERA_GUARDADO = 500;   // ms sin teclear antes de guardar
@@ -42,7 +43,7 @@ export function abrirEditor(raiz, { nota = null, alCerrar, alCambiar }) {
   const cab = document.createElement('header');
   cab.className = 'cabecera';
   cab.innerHTML = `
-    <button class="atras" type="button" aria-label="Volver a Notas">${iconos.izquierda}<span>Notas</span></button>
+    <button class="atras" type="button" aria-label="Atrás">${iconos.izquierda}<span>Atrás</span></button>
     <span class="nota-relleno"></span>
     <button class="icono-btn" type="button" aria-label="Más opciones">${iconos.puntos}</button>`;
   const [btnAtras, btnMenu] = cab.querySelectorAll('button');
@@ -95,6 +96,7 @@ export function abrirEditor(raiz, { nota = null, alCerrar, alCambiar }) {
   async function terminar() {
     if (cerrado) return;
     cerrado = true;
+    quitarAtras();
     window.removeEventListener('popstate', terminar);
     window.removeEventListener('pagehide', guardarAhora);
     document.removeEventListener('visibilitychange', alOcultar);
@@ -110,6 +112,7 @@ export function abrirEditor(raiz, { nota = null, alCerrar, alCambiar }) {
   // El gesto/botón atrás del sistema cierra el editor: añadimos una entrada al historial
   history.pushState({ notaAbierta: true }, '', location.href);
   window.addEventListener('popstate', terminar);
+  const quitarAtras = apilar(() => { history.back(); return true; });   // gesto de borde = botón atrás
   btnAtras.addEventListener('click', () => history.back());
 
   // ---------- Menú ··· ----------

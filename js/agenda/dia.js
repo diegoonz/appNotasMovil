@@ -13,7 +13,7 @@ export async function pintarDia(el, { fecha, ir, volver }) {
   const cab = document.createElement('header');
   cab.className = 'cabecera';
   cab.innerHTML = `
-    <button class="atras" type="button" aria-label="Volver a Agenda">${iconos.izquierda}<span>Agenda</span></button>
+    <button class="atras" type="button" aria-label="Atrás">${iconos.izquierda}<span>Atrás</span></button>
     <div class="titulos"><h1></h1><p class="sub"></p></div>
     <button class="icono-btn" type="button" data-d="-1" aria-label="Día anterior">${iconos.izquierda}</button>
     <button class="icono-btn" type="button" data-d="1" aria-label="Día siguiente">${iconos.derecha}</button>`;

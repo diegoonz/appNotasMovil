@@ -5,14 +5,18 @@
 /* ---------- Botones de cabecera ---------- */
 .atras {
   flex: none;
-  display: flex; align-items: center;
-  min-height: var(--tactil);
-  margin-left: -8px;
-  padding: 0 6px 0 2px;
-  color: #C4B5FD;
-  font-size: 16px;
+  display: flex; align-items: center; gap: 2px;
+  min-height: 40px;
+  margin-left: -6px;
+  padding: 0 14px 0 6px;
+  border-radius: 20px;
+  background: rgba(139, 92, 246, 0.16);          /* pastilla: se ve que es un botón */
+  color: #DDD6FE;
+  font-size: 16px; font-weight: 600;
+  transition: background 0.12s ease, transform 0.1s ease;
 }
-.atras svg { width: 26px; height: 26px; }
+.atras:active { background: rgba(139, 92, 246, 0.34); transform: scale(0.96); }
+.atras svg { width: 24px; height: 24px; }
 .icono-btn {
   flex: none;
   width: var(--tactil); height: var(--tactil);
@@ -206,5 +210,6 @@
 @keyframes sube { from { transform: translateY(40px); } }
 
 /* ---------- Aviso con botón (Deshacer) ---------- */
-#toast.con-accion { pointer-events: auto; display: flex; align-items: center; gap: 14px; }
+#toast.con-accion { display: flex; }
+#toast.con-accion.visible { pointer-events: auto; display: flex; align-items: center; gap: 14px; }
 #toast button { min-height: var(--tactil); margin: -10px -8px -10px 0; padding: 0 10px; color: var(--acento-2); font-weight: 600; }

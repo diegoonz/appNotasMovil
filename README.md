@@ -1,7 +1,7 @@
 # appNotasMovil
 
 App personal para iPhone (PWA) que sustituye al bloc de notas, a Recordatorios y a tres chats de WhatsApp.
-Cinco secciones en la barra inferior: **Agenda**, **Claude**, **Notas**, **Recordatorios** y **Perris**.
+Cinco secciones en la barra inferior: **Agenda**, **Compras**, **Notas**, **Recordatorios** y **Perris**.
 
 HTML + CSS + JavaScript puro (módulos ES), sin frameworks ni compilación: GitHub Pages sirve los archivos tal cual.
 
@@ -20,8 +20,10 @@ HTML + CSS + JavaScript puro (módulos ES), sin frameworks ni compilación: GitH
 | `css/chat.css` | Burbujas, caja de texto y fondo doodle de los chats. |
 | `js/app.js` | Arranque: registra secciones, ajusta el teclado de iOS y el service worker. |
 | `js/router.js` | Barra inferior y cambio de sección sin recargar (recuerda la sección por `#hash`). |
-| `js/claude/` | Sección Claude: `datos.js` (almacén `claude`) y `texto.js` (enlaces, etiquetas y días). |
-| `js/pulsacion.js` | Pulsación larga (la usan Claude y Recordatorios). |
+| `js/compras/` | Sección Compras (checklist): `datos.js` (almacén `compras`). |
+| `js/atras.js` | Pila de «atrás»: el gesto de deslizar desde el borde izquierdo cierra la pantalla de más arriba. |
+| `js/migracion.js` | Una sola vez: pasa los mensajes de la antigua sección Claude a una nota «Claude (archivo)». |
+| `js/pulsacion.js` | Pulsación larga (la usan Compras y Recordatorios). |
 | `js/ui.js`, `js/icons.js` | Cabecera, estado vacío, aviso breve e iconos SVG. |
 | `js/atajos.js` | Abre un Atajo de iOS (`shortcuts://run-shortcut`). Lo usa Recordatorios. |
 | `js/recordatorios/datos.js` | Almacén `recordatorios`, grupos por día, textos de fecha y carga JSON del Atajo. |

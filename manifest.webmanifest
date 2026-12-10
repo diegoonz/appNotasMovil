@@ -1,7 +1,7 @@
 {
   "name": "appNotasMovil",
   "short_name": "Notas",
-  "description": "Agenda, Claude, notas, recordatorios y cuentas en una sola app.",
+  "description": "Agenda, compras, notas, recordatorios y cuentas en una sola app.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",

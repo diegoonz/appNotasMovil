@@ -43,6 +43,7 @@ input, textarea, [contenteditable="true"], .seleccionable {
   position: absolute;
   inset: 0 0 auto 0;
   height: var(--app-h, 100%);
+  transform: translateY(var(--app-y, 0px));   /* sigue a la parte visible si iOS la desplaza con el teclado */
   display: flex;
   flex-direction: column;
 }
@@ -167,6 +168,9 @@ input, textarea, [contenteditable="true"], .seleccionable {
 #nav {
   flex: none;
   display: flex;
+  max-height: 160px;
+  overflow: hidden;
+  transition: max-height 0.22s ease, opacity 0.18s ease, border-color 0.22s ease;
   background: var(--cabecera);
   border-top: 1px solid var(--linea);
   padding: 0 var(--sa-right) var(--sa-bottom) var(--sa-left);
@@ -185,8 +189,8 @@ input, textarea, [contenteditable="true"], .seleccionable {
 #nav button.activo { color: var(--acento-2); }
 #nav button.activo svg { filter: drop-shadow(0 0 6px rgba(168, 85, 247, 0.55)); }
 
-/* Con el teclado abierto se oculta la barra para dejar sitio al chat */
-body.teclado #nav { display: none; }
+/* Con el teclado abierto la barra se recoge hacia abajo (sin salto) para dejar sitio a lo que escribes */
+body.teclado #nav { max-height: 0; opacity: 0; border-top-color: transparent; pointer-events: none; }
 
 /* ---------- Aviso breve ---------- */
 #toast {

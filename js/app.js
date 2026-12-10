@@ -1,34 +1,77 @@
 // Punto de entrada: registra las secciones, arranca el router y el service worker.
 import { iniciarRouter } from './router.js';
 import agenda from './vistas/agenda.js';
-import claude from './vistas/claude.js';
+import compras from './vistas/compras.js';
 import notas from './vistas/notas.js';
 import recordatorios from './vistas/recordatorios.js';
 import perris from './vistas/perris.js';
 
 import { pedirPersistencia } from './db.js';
+import { migrarClaude } from './migracion.js';
+import { atras } from './atras.js';
 
 pedirPersistencia();   // pide a iOS que no borre los datos guardados
 
 // El orden de este array es el orden de la barra inferior
-const SECCIONES = [agenda, claude, notas, recordatorios, perris];
+const SECCIONES = [agenda, compras, notas, recordatorios, perris];
 
-iniciarRouter(SECCIONES, 'agenda');
+// La sección Claude se retiró: sus mensajes pasan a una nota antes de abrir Notas
+migrarClaude().finally(() => iniciarRouter(SECCIONES, 'agenda'));
 
 // ---- Teclado en iPhone ----
-// En una PWA de iOS el teclado tapa la parte baja y la página puede "saltar".
-// Ajustamos la altura de la app a la parte visible y ocultamos la barra inferior
-// mientras se escribe.
+// 1) La barra inferior se esconde en cuanto se enfoca un campo de texto (focusin/focusout): es
+//    inmediato y no depende de medir la pantalla, que en iOS llega tarde y a veces mal.
+// 2) La app mide lo que mide la parte visible (visualViewport) y, si iOS desplaza esa parte visible,
+//    se desplaza con ella (--app-y). Antes se forzaba window.scrollTo(0, 0) en cada cambio, y eso
+//    peleaba con iOS y dejaba el campo de texto "bloqueado".
+const esCampo = (n) => n instanceof HTMLElement
+  && (n.matches('textarea, [contenteditable="true"]')
+    || (n.matches('input') && !['checkbox', 'radio', 'button', 'submit', 'range', 'file'].includes(n.type)));
+
+let soltarTeclado;
+document.addEventListener('focusin', (e) => {
+  if (!esCampo(e.target)) return;
+  clearTimeout(soltarTeclado);
+  document.body.classList.add('teclado');
+});
+document.addEventListener('focusout', () => {
+  clearTimeout(soltarTeclado);
+  // Pequeña espera: al pasar de un campo a otro no debe parpadear la barra
+  soltarTeclado = setTimeout(() => {
+    if (!esCampo(document.activeElement)) document.body.classList.remove('teclado');
+  }, 120);
+});
+
 const vv = window.visualViewport;
 if (vv) {
   const ajustar = () => {
-    document.documentElement.style.setProperty('--app-h', `${vv.height}px`);
-    document.body.classList.toggle('teclado', window.innerHeight - vv.height > 120);
-    window.scrollTo(0, 0);
+    const raiz = document.documentElement.style;
+    raiz.setProperty('--app-h', `${vv.height}px`);
+    raiz.setProperty('--app-y', `${vv.offsetTop}px`);
   };
   vv.addEventListener('resize', ajustar);
   vv.addEventListener('scroll', ajustar);
   ajustar();
+}
+
+// ---- Gesto "atrás" ----
+// Una app instalada en el iPhone no tiene el gesto de Safari para volver. Deslizar desde el borde
+// izquierdo hacia la derecha cierra la pantalla de más arriba (ver atras.js).
+{
+  let ini = null;
+  document.addEventListener('touchstart', (e) => {
+    const t = e.touches[0];
+    ini = e.touches.length === 1 && t.clientX <= 24 ? { x: t.clientX, y: t.clientY } : null;
+  }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (!ini) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - ini.x;
+    const dy = Math.abs(t.clientY - ini.y);
+    ini = null;
+    if (dx > 70 && dx > dy * 1.5) atras();
+  }, { passive: true });
+  document.addEventListener('touchcancel', () => { ini = null; }, { passive: true });
 }
 
 // ---- Funcionamiento sin conexión ----

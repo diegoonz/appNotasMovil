@@ -56,6 +56,13 @@ document.addEventListener('focusout', () => {
   }, 120);
 });
 
+// Safari no avisa (focusout) si el campo enfocado desaparece de la pantalla: la barra se quedaba escondida
+new MutationObserver(() => {
+  if (!document.body.classList.contains('teclado')) return;
+  const activo = document.activeElement;
+  if (!esCampo(activo) || !activo.getClientRects().length) quitarTeclado();
+}).observe(document.body, { childList: true, subtree: true });
+
 const vv = window.visualViewport;
 if (vv) {
   let comprobar;

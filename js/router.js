@@ -51,6 +51,7 @@ export function iniciarRouter(secciones, porDefecto) {
     }
 
     if (actual) {
+      if (montadas.get(actual).el.contains(document.activeElement)) document.activeElement.blur();
       montadas.get(actual).el.classList.remove('activo');
       montadas.get(actual).api.alOcultar?.();
     }

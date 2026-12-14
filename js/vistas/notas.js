@@ -145,7 +145,7 @@ export default {
     campo.addEventListener('input', pintar);
     fab.addEventListener('click', () => abrir(null));              // síncrono: así iOS abre el teclado
 
-    recargar();
+    datos.rescatar().catch((e) => console.error('No se pudo recuperar la nota', e)).finally(recargar);
     return { alMostrar: recargar };
   },
 };

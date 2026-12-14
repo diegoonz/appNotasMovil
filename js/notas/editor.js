@@ -88,13 +88,14 @@ export function abrirEditor(raiz, { nota = null, alCerrar, alCambiar }) {
       if (borrada) return;
       if (actual) await datos.actualizar(actual, texto);
       else actual = await datos.crear(texto);
-      if (area.value === guardado) mostrar('Guardado');
+      if (area.value === guardado) { datos.soltarRescate(); mostrar('Guardado'); }
     }).catch((e) => { console.error('No se pudo guardar la nota', e); mostrar('Error al guardar'); });
     return cola;
   }
 
   area.addEventListener('input', () => {
     mostrar('Guardando…');
+    datos.apuntarRescate(actual?.id ?? null, area.value);
     clearTimeout(temporizador);
     temporizador = setTimeout(guardarAhora, ESPERA_GUARDADO);
   });
@@ -116,6 +117,7 @@ export function abrirEditor(raiz, { nota = null, alCerrar, alCambiar }) {
     document.body.classList.remove('editando-nota');
     await guardarAhora();
     await cola;
+    datos.soltarRescate();
     if (!borrada && actual && vacia && !actual.imagen) await datos.quitar(actual.id);   // sin notas en blanco
     alCerrar?.();
   }
@@ -133,6 +135,7 @@ export function abrirEditor(raiz, { nota = null, alCerrar, alCambiar }) {
     const copia = actual ? { ...actual } : null;
     if (actual) await datos.quitar(actual.id);
     borrada = true;
+    datos.soltarRescate();
     history.back();
     if (copia) {
       toast('Nota borrada', { texto: 'Deshacer', fn: async () => { await datos.restaurar(copia); alCambiar?.(); } });

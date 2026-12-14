@@ -38,6 +38,26 @@ export async function fijar(nota, valor = !nota.fijada) {
   return nota;
 }
 
+// Copia inmediata de lo que se está escribiendo: si la app se recarga o se cierra antes de que
+// IndexedDB termine de guardar, la nota se recupera al volver.
+const RESCATE = 'rescate:nota';
+export const apuntarRescate = (id, texto) => {
+  try { localStorage.setItem(RESCATE, JSON.stringify({ id, texto })); } catch { /* sin espacio */ }
+};
+export const soltarRescate = () => { try { localStorage.removeItem(RESCATE); } catch { /* nada */ } };
+
+export async function rescatar() {
+  let r = null;
+  try { r = JSON.parse(localStorage.getItem(RESCATE)); } catch { /* dato roto */ }
+  if (r?.texto?.trim()) {
+    const todas = await listar(ALMACEN);
+    const suya = todas.find((n) => n.id === r.id);
+    if (suya) { if (suya.texto !== r.texto) await actualizar(suya, r.texto); }
+    else if (!todas.some((n) => n.texto === r.texto)) await crear(r.texto);
+  }
+  soltarRescate();
+}
+
 // ---------- Funciones puras (texto y fechas) ----------
 
 const lineas = (texto) => texto.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);

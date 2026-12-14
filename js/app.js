@@ -127,7 +127,7 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js').then((registro) => {
       // iOS reanuda la app sin recargarla: al volver se pregunta si hay versión nueva
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) registro.update().catch(() => {}); });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) registro?.update?.().catch(() => {}); });
     }).catch((err) => console.warn('Service worker no registrado:', err));
   });
   // Cuando llega una versión nueva (subida a GitHub), la app se recarga sola una vez

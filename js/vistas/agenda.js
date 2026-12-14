@@ -1,6 +1,6 @@
 // Sección AGENDA: apuntes del día a día. Tres pantallas dentro de la misma sección:
 //   inicio -> vista previa de hoy y mañana  |  semana -> otros días  |  dia -> apuntes de un día
-import { hoy, lunesDe } from '../fechas.js';
+import { hoy, lunesDe, sumar } from '../fechas.js';
 import { apilar } from '../atras.js';
 import { pintarInicio } from '../agenda/inicio.js';
 import { pintarSemana } from '../agenda/semana.js';
@@ -16,13 +16,16 @@ export default {
   montar(raiz) {
     // Al reabrir la app vuelves al mismo día que tenías abierto (si era de hoy en adelante o reciente)
     const previo = recordar.leer('agenda');
-    const estado = previo?.pantalla === 'dia' && previo.fecha
+    const estado = previo?.pantalla === 'dia' && previo.fecha >= sumar(hoy(), -1)     // un día viejo no se reabre
       ? { pantalla: 'dia', fecha: previo.fecha, origen: previo.origen ?? 'inicio' }
       : { pantalla: 'inicio', fecha: hoy(), origen: 'inicio' };
     let ficha = 0;                       // evita que una pantalla lenta pise a otra más nueva
 
+    let pintadoEl;                       // fecha en la que se pintó: «Hoy» y «Mañana» caducan
+
     async function pintar() {
       const mia = ++ficha;
+      pintadoEl = hoy();
       const contenedor = document.createElement('div');
       contenedor.className = 'agenda-pantalla';
       await PANTALLAS[estado.pantalla](contenedor, { fecha: estado.fecha, ir, volver });
@@ -53,12 +56,13 @@ export default {
       return true;
     });
 
-    // Al volver a la app (por ejemplo al día siguiente) la vista de inicio se actualiza sola
+    // Al volver a la app (por ejemplo al día siguiente) se repinta lo que haya caducado
+    const ponerAlDia = () => { if (estado.pantalla === 'inicio' || pintadoEl !== hoy()) pintar(); };
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && raiz.classList.contains('activo') && estado.pantalla === 'inicio') pintar();
+      if (!document.hidden && raiz.classList.contains('activo')) ponerAlDia();
     });
 
     pintar();
-    return { alMostrar: () => { if (estado.pantalla === 'inicio') pintar(); } };
+    return { alMostrar: ponerAlDia };
   },
 };

@@ -90,5 +90,5 @@
 .nota-area::placeholder { color: var(--texto-2); }
 
 /* Con el editor abierto no hay barra inferior, y con el teclado no hace falta margen de la barra de inicio */
-body.editando-nota #nav { display: none; }
+body:has(.vista.activo .nota-editor) #nav { display: none; }   /* solo si el editor es lo que se ve */
 body.teclado .nota-area { padding-bottom: 16px; }

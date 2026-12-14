@@ -57,10 +57,11 @@ export function parseCentimos(texto) {
   let entera = t, decimal = '';
   if (separadores.length) {
     const ult = Math.max(t.lastIndexOf(','), t.lastIndexOf('.'));
-    if (ambos || separadores.length === 1) {
+    const miles = /^[1-9]\d{0,2}\.\d{3}$/.test(t);             // «1.234» en España son miles
+    if (ambos || (separadores.length === 1 && !miles)) {
       entera = t.slice(0, ult);
       decimal = t.slice(ult + 1);
-    } else if (!/^\d{1,3}([.,]\d{3})+$/.test(t)) {
+    } else if (!miles && !/^\d{1,3}([.,]\d{3})+$/.test(t)) {
       return { error: 'Cantidad no válida' };
     }
   }

@@ -185,3 +185,5 @@ body.teclado #nav { margin-bottom: 0; padding-top: 0; padding-bottom: 0; box-sha
 /* ---------- Aviso breve ---------- */
 #toast { background: var(--nav-fondo); color: #fff; box-shadow: 0 8px 24px rgba(34, 28, 53, 0.3); bottom: calc(var(--alto-nav) + var(--sa-bottom) + 34px); }
 #toast button { color: #C4B5FD; }
+#toast { width: max-content; }
+body:has(.vista.activo .chat-caja) #toast { bottom: calc(var(--alto-nav) + var(--sa-bottom) + 108px); }   /* por encima de la caja de escribir */

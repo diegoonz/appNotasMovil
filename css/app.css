@@ -102,6 +102,8 @@ input, textarea, [contenteditable="true"], .seleccionable {
   padding: 16px calc(16px + var(--sa-right)) 24px calc(16px + var(--sa-left));
 }
 
+.vista:has(> .fab) > .scroll { padding-bottom: 92px; }        /* el último elemento queda por encima del + */
+
 /* ---------- Estado vacío ---------- */
 .vacio {
   min-height: 100%;

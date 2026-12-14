@@ -2,6 +2,9 @@
 import { iniciarRouter, volverSeccion } from './router.js';
 import claude from './vistas/claude.js';
 import mas from './vistas/mas.js';
+import importar from './vistas/importar.js';
+import claves from './vistas/claves.js';
+import copia from './vistas/copia.js';
 import { atenderEnlace } from './compartir.js';
 import agenda from './vistas/agenda.js';
 import compras from './vistas/compras.js';
@@ -16,8 +19,8 @@ import { atras } from './atras.js';
 pedirPersistencia();   // pide a iOS que no borre los datos guardados
 
 // El orden de este array es el orden de la barra inferior
-// Recordatorios y Perris tienen `padre: 'mas'`: no salen en la barra, se abren desde Más.
-const SECCIONES = [agenda, compras, notas, claude, mas, recordatorios, perris];
+// Las que tienen `padre: 'mas'` no salen en la barra: se abren desde Más.
+const SECCIONES = [agenda, compras, notas, claude, mas, recordatorios, perris, importar, claves, copia];
 
 // La sección Claude se retiró: sus mensajes pasan a una nota antes de abrir Notas
 // atenderEnlace guarda lo que llegue en la URL (?destino=…) antes de pintar la primera pantalla

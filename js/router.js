@@ -50,7 +50,10 @@ export function iniciarRouter(secciones, porDefecto) {
       }
     }
 
-    if (actual) montadas.get(actual).el.classList.remove('activo');
+    if (actual) {
+      montadas.get(actual).el.classList.remove('activo');
+      montadas.get(actual).api.alOcultar?.();
+    }
     for (const boton of botones.values()) { boton.classList.remove('activo'); boton.removeAttribute('aria-current'); }
     const { el, api } = montadas.get(s.id);
     el.classList.add('activo');

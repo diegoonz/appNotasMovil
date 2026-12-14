@@ -15,27 +15,32 @@ import * as compras from './compras/datos.js';
 const DESTINOS = { claude: 'Claude', compras: 'Compras', notas: 'Notas' };
 const PREFIJO = /^\s*appnotas:(claude|compras|notas)[ \t]*(?:\r?\n|$)/i;
 
-/** Guarda en la sección indicada. Devuelve false si no había nada nuevo que guardar. */
+// Cualquier enlace puede traer ?destino=…: se guarda solo (es lo que hace cómodo el Atajo), pero con
+// tope de tamaño y con «Deshacer» a la vista.
+const MAX_ENLACE = 5000;
+
+/** Guarda en la sección indicada. Devuelve cómo deshacerlo, o null si no había nada nuevo. */
 async function guardarEn(destino, { texto = '', url = '', imagen = null }) {
   const enlace = url ? claude.urlSegura(url) : null;
   const junto = [texto.trim(), enlace && !texto.includes(url) ? enlace : ''].filter(Boolean).join('\n');
-  if (!junto && !imagen) return false;
-  if (destino === 'claude') await claude.crear({ texto: junto, imagen });
-  else if (destino === 'notas') await notas.crear(junto || 'Foto', imagen);
-  else if (imagen) await compras.crear(compras.dividir(junto).join(' ') || 'Foto', imagen);
-  else {
-    const { pendientes } = await compras.listarTodo();
-    const ya = new Set(pendientes.map((c) => c.texto.toLocaleLowerCase('es')));
-    let nuevos = 0;
-    for (const t of compras.dividir(junto)) {
-      if (ya.has(t.toLocaleLowerCase('es'))) continue;
-      ya.add(t.toLocaleLowerCase('es'));
-      await compras.crear(t);
-      nuevos++;
-    }
-    if (!nuevos) return false;
+  if (!junto && !imagen) return null;
+  if (destino === 'claude') { const x = await claude.crear({ texto: junto, imagen }); return () => claude.quitar(x.id); }
+  if (destino === 'notas') { const x = await notas.crear(junto || 'Foto', imagen); return () => notas.quitar(x.id); }
+  if (imagen) { const x = await compras.crear(compras.dividir(junto).join(' ') || 'Foto', imagen); return () => compras.quitar(x.id); }
+  const { pendientes } = await compras.listarTodo();
+  const ya = new Set(pendientes.map((c) => c.texto.toLocaleLowerCase('es')));
+  const creados = [];
+  for (const t of compras.dividir(junto)) {
+    if (ya.has(t.toLocaleLowerCase('es'))) continue;
+    ya.add(t.toLocaleLowerCase('es'));
+    creados.push((await compras.crear(t)).id);
   }
-  return true;
+  return creados.length ? async () => { for (const id of creados) await compras.quitar(id); } : null;
+}
+
+function avisar(destino, deshacer) {
+  if (!deshacer) { toast('Ya estaba en la lista'); return; }
+  toast(`Guardado en ${DESTINOS[destino]}`, { texto: 'Deshacer', fn: async () => { await deshacer(); irA(destino); } });
 }
 
 async function leerPortapapeles() {
@@ -52,9 +57,9 @@ async function leerPortapapeles() {
 
 async function guardarYEnsenar(destino, datos) {
   try {
-    const nuevo = await guardarEn(destino, datos);
+    const deshacer = await guardarEn(destino, datos);
     irA(destino);
-    toast(nuevo ? `Guardado en ${DESTINOS[destino]}` : 'Ya estaba en la lista');
+    avisar(destino, deshacer);
   } catch (e) {
     console.error(e);
     toast('No se pudo guardar');
@@ -99,10 +104,11 @@ export async function atenderEnlace() {
   const p = new URLSearchParams(location.search);
   const destino = p.get('destino');
   if (!Object.hasOwn(DESTINOS, destino ?? '')) return;
-  const texto = p.get('texto') ?? '';
-  const url = p.get('url') ?? '';
+  const texto = (p.get('texto') ?? '').slice(0, MAX_ENLACE);
+  const url = (p.get('url') ?? '').slice(0, MAX_ENLACE);
   // Se limpia la URL ANTES de guardar: si la app se recarga, no se guarda dos veces
   history.replaceState(null, '', `${location.pathname}#${destino}`);
   if (p.get('pegar') === 'imagen') { avisoPegarImagen(destino, texto, url); return; }
-  if (await guardarEn(destino, { texto, url })) toast(`Guardado en ${DESTINOS[destino]}`);
+  const deshacer = await guardarEn(destino, { texto, url });
+  if (deshacer) avisar(destino, deshacer);
 }

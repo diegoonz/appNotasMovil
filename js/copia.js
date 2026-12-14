@@ -1,0 +1,78 @@
+// Copia de seguridad: toda la base de datos a un .json y vuelta. Las fotos y los bytes cifrados van
+// en base64; las contraseñas salen y entran CIFRADAS. Importar nunca borra: añade lo que falta.
+import { listar, guardar } from './db.js';
+import { urlSegura } from './claude/datos.js';
+
+const ALMACENES = ['agenda', 'notas', 'recordatorios', 'perris', 'compras', 'ia', 'claude', 'claves'];
+
+function aBase64(bytes) {
+  let binario = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binario += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binario);
+}
+const deBase64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+
+async function codificar(registro) {
+  const salida = {};
+  for (const [k, v] of Object.entries(registro)) {
+    if (v instanceof Blob) salida[k] = { $blob: v.type, b64: aBase64(new Uint8Array(await v.arrayBuffer())) };
+    else if (v instanceof Uint8Array) salida[k] = { $bytes: aBase64(v) };
+    else salida[k] = v;
+  }
+  return salida;
+}
+
+function descodificar(registro) {
+  const salida = {};
+  for (const [k, v] of Object.entries(registro)) {
+    if (v && typeof v === 'object' && typeof v.$bytes === 'string') salida[k] = deBase64(v.$bytes);
+    else if (v && typeof v === 'object' && typeof v.$blob === 'string') {
+      // Solo imágenes: un archivo manipulado no puede colar otro tipo de contenido
+      salida[k] = new Blob([deBase64(v.b64)], { type: v.$blob.startsWith('image/') ? v.$blob : 'image/jpeg' });
+    } else salida[k] = v;
+  }
+  if (salida.url !== undefined) {
+    const url = urlSegura(String(salida.url));
+    if (url) salida.url = url; else delete salida.url;
+  }
+  return salida;
+}
+
+export async function exportar() {
+  const almacenes = {};
+  for (const a of [...ALMACENES, 'claves_meta']) almacenes[a] = await Promise.all((await listar(a)).map(codificar));
+  return { app: 'appNotasMovil', version: 1, creada: new Date().toISOString(), almacenes };
+}
+
+/** Texto estable de un registro, sin el id, para saber si ya lo tenemos. */
+const huella = (r) => JSON.stringify(Object.keys(r).filter((k) => k !== 'id').sort().map((k) => [k, r[k]]));
+
+/** Devuelve { nuevos, repetidos, claves: 'ok' | 'otra-maestra' }. Lanza si el archivo no es una copia. */
+export async function restaurar(copia) {
+  if (copia?.app !== 'appNotasMovil' || typeof copia.almacenes !== 'object') throw new Error('No es una copia de esta app');
+  const registros = (a) => (Array.isArray(copia.almacenes[a]) ? copia.almacenes[a].filter((r) => r && typeof r === 'object') : []);
+  let nuevos = 0, repetidos = 0, claves = 'ok';
+
+  // Las contraseñas solo se pueden mezclar si se cifraron con la misma maestra (misma sal)
+  const suya = registros('claves_meta')[0];
+  const mia = (await listar('claves_meta'))[0];
+  if (suya && mia && (await codificar(mia)).sal.$bytes !== suya.sal?.$bytes) {
+    if ((await listar('claves')).length) claves = 'otra-maestra';
+    else await guardar('claves_meta', descodificar(suya));              // almacén vacío: manda la copia
+  } else if (suya && !mia) await guardar('claves_meta', descodificar(suya));
+
+  for (const a of ALMACENES) {
+    if (a === 'claves' && claves !== 'ok') continue;
+    const ya = new Set(await Promise.all((await listar(a)).map(async (r) => huella(await codificar(r)))));
+    for (const r of registros(a)) {
+      const limpio = descodificar(r);
+      const h = huella(await codificar(limpio));
+      if (ya.has(h)) { repetidos++; continue; }
+      ya.add(h);
+      delete limpio.id;                                                 // id nuevo: no pisa nada
+      await guardar(a, limpio);
+      nuevos++;
+    }
+  }
+  return { nuevos, repetidos, claves };
+}

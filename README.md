@@ -1,12 +1,12 @@
 # appNotasMovil
 
 App personal para iPhone (PWA) que sustituye al bloc de notas, a Recordatorios y a tres chats de WhatsApp.
-Barra inferior: **Agenda**, **Compras**, **Notas**, **Claude** y **Más** (dentro de Más: **Recordatorios** y **Perris**).
+Barra inferior: **Agenda**, **Compras**, **Notas**, **Claude** y **Más** (dentro de Más: **Recordatorios**, **Perris**, **Importar**, **Contraseñas** y **Copia de seguridad**).
 
 HTML + CSS + JavaScript puro (módulos ES), sin frameworks ni compilación: GitHub Pages sirve los archivos tal cual.
 
 > Estado: todas las secciones guardan sus datos en IndexedDB (solo en este iPhone).
-> Las contraseñas no van en esta app.
+> Las contraseñas van cifradas (ver «Contraseñas»).
 
 ## Estructura
 
@@ -22,6 +22,8 @@ HTML + CSS + JavaScript puro (módulos ES), sin frameworks ni compilación: GitH
 | `js/router.js` | Barra inferior y cambio de sección sin recargar (recuerda la sección por `#hash`). |
 | `js/compras/` | Sección Compras (checklist con foto opcional): `datos.js` (almacén `compras`). |
 | `js/claude/` | Sección Claude: enlaces, ideas e imágenes con #etiquetas (`datos.js`, almacén `ia`; `formulario.js`). |
+| `js/importar/` | Lectura de WhatsApp, Recordatorios, Perris y notas (`analizar.js`) y guardado sin duplicados (`guardar.js`). |
+| `js/claves/`, `js/copia.js` | Contraseñas cifradas y copia de seguridad. |
 | `js/compartir.js` | Lo que llega por `?destino=…` o por el portapapeles (ver «Compartir hacia la app»). |
 | `js/imagenes.js` | Reduce las fotos (1200 px, JPEG 0.8), miniaturas y visor. |
 | `css/claude.css`, `css/tema.css` | Estilo de Claude y Más; tema claro (diseño B), que se carga el último. |
@@ -87,6 +89,39 @@ iOS no deja que una app web aparezca en la hoja de compartir, así que se hace c
      **Copiar al portapapeles** → ese Texto.
 3. Al final: **Mostrar notificación** → «Copiado. Abre Notas y pégalo».
 4. En la app: **Más → Pegar y guardar** (con imagen te pregunta la sección).
+
+## Importar (Más → Importar)
+
+Siempre hay vista previa antes de guardar, y lo que ya existe idéntico se salta.
+
+- **WhatsApp:** en el chat → nombre → *Exportar chat* → *Sin archivos*. Se elige el `.zip` o `.txt` y a qué
+  sección van (Agenda en su fecha, Notas o Claude).
+- **Perris:** una línea por deuda (`Pablo 15 cena`, `Debo Luis 8 pizza`); se puede corregir antes de guardar.
+- **Notas:** cada bloque separado por una línea en blanco es una nota.
+- **Recordatorios de Apple:** con este Atajo, sin probar todavía en un iPhone:
+  1. **Atajos → +** → nombre **Exportar recordatorios**.
+  2. **Buscar recordatorios** (puedes filtrar por *No está completado*).
+  3. **Repetir con cada** (de los recordatorios), y dentro:
+     - **Formatear fecha** → *Fecha de vencimiento* del elemento → formato personalizado `yyyy-MM-dd HH:mm`.
+     - **Diccionario** con `titulo` = nombre del elemento, `fecha` = la fecha formateada, `notas` = notas,
+       `completado` = *Está completado*. (Mejor que escribir el JSON a mano en un «Texto»: así las comillas
+       de un título no lo rompen.)
+  4. Después de *Fin de repetir*: **Combinar texto** (*Resultados de repetir*, con *Líneas nuevas*) →
+     **Copiar al portapapeles**.
+  5. En la app, pega y pulsa **Ver vista previa**. Sin fecha, se pone mañana a las 9:00.
+
+## Contraseñas (Más → Contraseñas)
+
+- Contraseña maestra → PBKDF2 (SHA-256, 310 000 iteraciones, sal aleatoria) → AES-GCM. En la base de datos
+  solo hay bytes cifrados.
+- **Si olvidas la maestra no hay forma de recuperarlas.**
+- Se bloquea al salir de la app o de la sección y tras 2 minutos sin tocar nada.
+- Importar desde texto: `servicio: usuario / contraseña`, una por línea.
+
+## Copia de seguridad (Más → Copia de seguridad)
+
+Exporta todo a un `.json` (contraseñas cifradas; **lo demás en claro**). Importar no borra nada: añade lo que
+falta. Las contraseñas solo se mezclan si la copia usa la misma maestra, o si aquí no hay ninguna guardada.
 
 ## Crear el Atajo "Crear recordatorio"
 

@@ -15,12 +15,13 @@
 //                  (sin índices: las personas se agrupan al vuelo; no hizo falta subir VERSION)
 
 const NOMBRE = 'appNotasMovil';
-const VERSION = 4;
+const VERSION = 5;
 // Historial de versiones (nunca se borra nada al subir de versión: cada bloque solo crea lo nuevo)
 //   v1: agenda (índice fecha), notas, recordatorios, perris
 //   v2: claude (índice creado)
 //   v3: compras
 //   v4: ia (sección Claude nueva)
+//   v5: claves y claves_meta (contraseñas cifradas, ver claves/datos.js)
 let conexion;
 
 export function abrir() {
@@ -46,6 +47,10 @@ export function abrir() {
       }
       if (antes < 4) {
         db.createObjectStore('ia', { keyPath: 'id', autoIncrement: true });
+      }
+      if (antes < 5) {
+        db.createObjectStore('claves', { keyPath: 'id', autoIncrement: true });
+        db.createObjectStore('claves_meta', { keyPath: 'id' });
       }
     };
     peticion.onsuccess = () => {

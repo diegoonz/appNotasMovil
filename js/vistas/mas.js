@@ -26,6 +26,9 @@ export default {
     lista.append(
       fila('recordatorios', 'recordatorios', 'Recordatorios', 'Cosas que te tienen que avisar', () => irA('recordatorios')),
       fila('perris', 'perris', 'Perris', 'Lo que debes y lo que te deben', () => irA('perris')),
+      fila('importar', 'importar', 'Importar', 'WhatsApp, Recordatorios, Perris y notas', () => irA('importar')),
+      fila('claves', 'claves', 'Contraseñas', 'Cifradas, con contraseña maestra', () => irA('claves')),
+      fila('copia', 'copia', 'Copia de seguridad', 'Exportar e importar todo', () => irA('copia')),
       fila('pegar', 'pegar', 'Pegar y guardar', 'Lo que hayas copiado, a la sección que elijas', () => pegarYGuardar()),
     );
     zona.append(lista);

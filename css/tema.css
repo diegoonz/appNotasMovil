@@ -1,0 +1,187 @@
+/* Tema B: claro, lila y tarjetas blancas (inspirado en Structured).
+   Se carga el último: aquí solo se pisa lo que cambia respecto al diseño oscuro original.
+   Los colores base están en variables.css. */
+
+/* ---------- Cabeceras: título grande, sin barra ---------- */
+.cabecera {
+  min-height: calc(64px + var(--sa-top));
+  padding-top: calc(var(--sa-top) + 10px);
+  padding-bottom: 6px;
+  background: var(--fondo);
+  border-bottom: 0;
+}
+.cabecera h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+.cabecera .sub { margin-top: 2px; font-size: 14px; }
+.cabecera .avatar {
+  width: 44px; height: 44px;
+  border-radius: 15px;
+  background: var(--acento);
+  box-shadow: 0 6px 16px rgba(124, 58, 237, 0.28);
+}
+/* Dentro de pantallas secundarias (un día, una nota, una persona) el título es algo menor */
+.agenda-pantalla .cabecera h1, .nota-editor .cabecera h1, .perris-ficha .cabecera h1 { font-size: 24px; }
+
+.atras { background: var(--acento-suave); color: var(--burbuja-mia); }
+.atras:active { background: #DDD3FB; }
+.icono-btn { color: var(--texto); }
+.icono-btn:active { background: rgba(34, 28, 53, 0.06); }
+
+/* ---------- Tarjetas blancas con sombra suave ---------- */
+.nota-tarjeta, .compra-fila, .rec-fila, .perris-tarjeta, .perris-cifra, .perris-mov,
+.semana-fila, .dia-tarjeta, .notas-buscar {
+  background: var(--panel);
+  border: 0;
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+}
+.nota-tarjeta:active, .perris-tarjeta:active, .semana-fila:active, .dia-tarjeta:active { background: #FBFAFF; transform: scale(0.99); }
+.compra-fila, .rec-fila, .perris-mov { margin-bottom: 8px; }
+.dia-tarjeta:first-child { box-shadow: 0 6px 22px rgba(124, 58, 237, 0.14); border: 0; }
+.rec-grupo.vencidos .rec-fila { box-shadow: var(--sombra), inset 3px 0 0 var(--magenta); }
+.perris-mov.pago { background: transparent; box-shadow: none; border: 1.5px dashed #DDD3FB; }
+
+.notas-grupo h2, .rec-grupo h2, .compra-plegar, .rec-plegar, .perris-plegar { font-size: 14px; font-weight: 700; color: var(--texto-2); letter-spacing: 0; }
+
+/* ---------- Ticks: cuadrado redondeado, verde al hacerlo ---------- */
+.tick i { border-radius: 8px; border: 2px solid #CFC6EA; }
+.tick[aria-pressed="true"] i { background: var(--ok); border-color: var(--ok); }
+
+.chip-hora { background: var(--acento-suave); color: var(--acento); }
+.cuenta { background: var(--acento-suave); color: var(--burbuja-mia); }
+.previa-mas { color: var(--acento); }
+
+/* ---------- Agenda: semana arriba y botón oscuro ---------- */
+.agenda-semana {
+  flex: none;
+  display: flex; justify-content: space-between; gap: 4px;
+  padding: 2px calc(14px + var(--sa-right)) 8px calc(14px + var(--sa-left));
+}
+.agenda-semana button {
+  flex: 1; max-width: 48px;
+  padding: 7px 0 8px;
+  border-radius: 15px;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  font-size: 12px; color: var(--texto-2);
+}
+.agenda-semana b { font-size: 17px; font-weight: 700; color: var(--texto); }
+.agenda-semana .es-hoy { background: var(--acento); color: #E9DDFF; box-shadow: 0 6px 16px rgba(124, 58, 237, 0.3); }
+.agenda-semana .es-hoy b { color: #fff; }
+.agenda-semana .con-cosas::after { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--magenta); margin-top: 1px; }
+.agenda-semana .es-hoy.con-cosas::after { background: #fff; }
+
+.agenda-pie { background: var(--fondo); }
+.boton-otros { background: var(--nav-fondo); color: #fff; border-radius: 18px; }
+
+.semana-num { background: var(--cabecera); }
+.semana-fila.es-hoy { background: var(--acento); color: #fff; }
+.semana-fila.es-hoy .semana-nom small, .semana-fila.es-hoy .semana-estado { color: #E9DDFF; }
+.es-hoy .semana-num { background: #fff; color: var(--acento); }
+
+/* ---------- Día: línea del tiempo ---------- */
+/* La línea discontinua va pintada en el fondo de la lista y pasa por detrás de los iconos de colores */
+.agenda-pantalla .chat-mensajes {
+  gap: 10px;
+  padding: 10px calc(16px + var(--sa-right)) 16px calc(16px + var(--sa-left));
+  background-color: var(--fondo);
+  background-image: repeating-linear-gradient(to bottom, #D9D0F5 0 6px, transparent 6px 12px);
+  background-size: 2px 100%;
+  background-position: calc(16px + var(--sa-left) + 29px) 0;
+  background-repeat: no-repeat;
+  background-attachment: local;
+}
+.burbuja.fila {
+  align-self: stretch;
+  max-width: 100%;
+  padding: 0;
+  gap: 12px;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+.burbuja.fila .tick { width: 60px; height: 56px; margin: 0; }
+.burbuja.fila .tick i {
+  width: 56px; height: 56px;
+  border: 0;
+  border-radius: 20px;
+  background: #8B5CF6;
+  color: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 6px 16px rgba(80, 50, 160, 0.18);
+}
+.burbuja.fila .tick i svg { width: 24px; height: 24px; }
+/* Un color por fila, como los iconos de Structured */
+.burbuja.fila:nth-child(5n+2) .tick i { background: #EC4899; }
+.burbuja.fila:nth-child(5n+3) .tick i { background: #10B981; }
+.burbuja.fila:nth-child(5n+4) .tick i { background: #6366F1; }
+.burbuja.fila:nth-child(5n+5) .tick i { background: #F59E0B; }
+.burbuja.fila .tick[aria-pressed="true"] i { color: #fff; filter: saturate(0.5); opacity: 0.75; }
+.fila-cuerpo { flex-direction: column-reverse; align-items: flex-start; justify-content: center; gap: 1px; }
+.fila-cuerpo .texto { font-size: 16px; font-weight: 650; color: var(--texto); }
+.burbuja.fila .chip-hora { padding: 0; background: none; color: var(--texto-2); font-size: 13px; font-weight: 500; }
+.burbuja.fila.hecha { filter: none; }
+.burbuja.fila.hecha .texto { color: #AAA3C2; text-decoration: line-through; font-weight: 500; }
+.dia-vacio { background: var(--panel); color: var(--texto-2); box-shadow: var(--sombra); border-radius: 18px; }
+
+/* ---------- Chat genérico ---------- */
+.chat-mensajes { background-image: none; background-color: var(--fondo); }
+.chat-dia { background: var(--panel); box-shadow: var(--sombra); }
+.burbuja.mia { background: var(--acento-suave); color: #2E1065; box-shadow: none; }
+.burbuja.fila.mia { background: transparent; align-self: stretch; max-width: 100%; }
+
+/* ---------- Caja de escribir: barra blanca flotante ---------- */
+.chat-caja { background: transparent; border-top: 0; padding-top: 6px; padding-bottom: 10px; }
+.chat-caja textarea { background: var(--panel); box-shadow: var(--sombra); border-radius: 18px; color: var(--texto); }
+.chat-caja .enviar { background: var(--acento); box-shadow: 0 6px 14px rgba(124, 58, 237, 0.3); }
+.reloj { color: var(--texto-2); }
+.estado-caja { background: transparent; }
+.barra-cancelar { color: var(--acento); }
+
+/* ---------- Barra inferior flotante oscura ---------- */
+#nav {
+  margin: 0 calc(14px + var(--sa-right)) calc(8px + var(--sa-bottom)) calc(14px + var(--sa-left));
+  padding: 6px;
+  border-radius: 24px;
+  background: var(--nav-fondo);
+  border-top: 0;
+  box-shadow: 0 10px 28px rgba(34, 28, 53, 0.28);
+  transition: max-height 0.22s ease, opacity 0.18s ease, margin 0.22s ease, padding 0.22s ease;
+}
+#nav button { min-height: 52px; border-radius: 18px; color: #8B84A3; font-weight: 600; }
+#nav button.activo { color: #fff; background: rgba(255, 255, 255, 0.08); }
+#nav button.activo svg { filter: none; }
+body.teclado #nav { margin-bottom: 0; padding-top: 0; padding-bottom: 0; box-shadow: none; }
+
+/* ---------- Botón "+" rosa y redondo ---------- */
+.fab {
+  border-radius: 50%;
+  background: var(--magenta);
+  box-shadow: 0 8px 22px rgba(236, 72, 153, 0.38);
+}
+
+/* ---------- Hojas, formularios y campos ---------- */
+.hoja-fondo, .rec-fondo, .perris-fondo { background: rgba(34, 28, 53, 0.35); }
+.hoja, .rec-panel, .perris-panel { background: var(--panel); border-top: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -10px 30px rgba(34, 28, 53, 0.12); }
+.hoja button { background: var(--fondo); }
+.hoja button.cancelar { color: var(--acento); }
+.rec-campo, .perris-input { background: var(--fondo); border: 1px solid var(--linea); }
+.rec-opciones button, .perris-sugerencias button, .perris-tipos button, .perris-btn { background: var(--fondo); border-color: var(--linea); }
+.rec-opciones button[aria-pressed="true"], .rec-acciones .guardar, .perris-acciones .guardar, .perris-btn.principal { background: var(--acento); }
+.rec-acciones .cancelar, .perris-acciones .cancelar { background: var(--fondo); }
+.perris-btn.suave { background: transparent; color: var(--acento); }
+.perris-etiqueta { background: var(--acento-suave); color: var(--burbuja-mia); }
+.perris-avatar { background: var(--acento); border-radius: 15px; }
+.perris-tipos button[aria-pressed="true"][data-tipo="me-deben"] { background: #D1FAE5; }
+.perris-tipos button[aria-pressed="true"][data-tipo="debo"] { background: #FCE7F3; }
+
+.segmentos { background: var(--cabecera); border: 0; }
+.segmentos button.activo { background: var(--panel); color: var(--texto); box-shadow: var(--sombra); }
+
+.notas-buscar input { color: var(--texto); }
+.nota-area { caret-color: var(--acento); }
+
+/* ---------- Estado vacío ---------- */
+.vacio .vacio-icono { background: var(--panel); border: 0; color: var(--acento); box-shadow: 0 10px 30px rgba(124, 58, 237, 0.14); }
+.vacio .pista { color: var(--acento); }
+
+/* ---------- Aviso breve ---------- */
+#toast { background: var(--nav-fondo); color: #fff; box-shadow: 0 8px 24px rgba(34, 28, 53, 0.3); bottom: calc(var(--alto-nav) + var(--sa-bottom) + 34px); }
+#toast button { color: #C4B5FD; }

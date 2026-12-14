@@ -3,6 +3,7 @@ import { cabecera, estadoVacio, toast, hoja } from '../ui.js';
 import { iconos } from '../icons.js';
 import * as datos from '../notas/datos.js';
 import { abrirEditor, copiar } from '../notas/editor.js';
+import { imagenDe } from '../imagenes.js';
 
 /** Toque corto = `toque`; mantener pulsado = `largo`. Un movimiento (scroll) cancela la pulsación. */
 function pulsacion(boton, { toque, largo }) {
@@ -92,7 +93,14 @@ export default {
       const f = document.createElement('span');
       f.className = 'nota-fecha';
       f.textContent = datos.fechaCorta(n.editada);
-      b.append(cont, f);
+      b.append(cont);
+      if (n.imagen) {
+        const mini = document.createElement('span');
+        mini.className = 'compra-mini';
+        mini.append(imagenDe(n.imagen));
+        b.append(mini);
+      }
+      b.append(f);
       pulsacion(b, { toque: () => abrir(n), largo: () => opciones(n) });
       return b;
     }

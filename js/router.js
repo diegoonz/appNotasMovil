@@ -3,6 +3,13 @@
 // así conserva su scroll y lo que hayas escrito a medias.
 import { iconos } from './icons.js';
 
+let navegar = () => {};
+let alVolver = () => false;
+/** Cambia de sección desde cualquier módulo. */
+export const irA = (id) => navegar(id);
+/** «Atrás» desde una sección que cuelga de otra (Recordatorios y Perris cuelgan de Más). */
+export const volverSeccion = () => alVolver();
+
 export function iniciarRouter(secciones, porDefecto) {
   const vistas = document.getElementById('vistas');
   const nav = document.getElementById('nav');
@@ -12,6 +19,7 @@ export function iniciarRouter(secciones, porDefecto) {
   // Barra inferior
   const botones = new Map();
   for (const s of secciones) {
+    if (s.padre) continue;               // se llega desde su sección padre, sin botón propio
     const b = document.createElement('button');
     b.type = 'button';
     b.dataset.id = s.id;
@@ -31,22 +39,37 @@ export function iniciarRouter(secciones, porDefecto) {
       el.id = `vista-${s.id}`;
       vistas.appendChild(el);
       montadas.set(s.id, { el, api: s.montar(el) ?? {} });
+      if (s.padre) {
+        const atras = document.createElement('button');
+        atras.type = 'button';
+        atras.className = 'atras';
+        atras.setAttribute('aria-label', 'Atrás');
+        atras.innerHTML = iconos.izquierda;
+        atras.addEventListener('click', () => ir(s.padre));
+        el.querySelector('.cabecera')?.prepend(atras);
+      }
     }
 
-    if (actual) {
-      montadas.get(actual).el.classList.remove('activo');
-      botones.get(actual).classList.remove('activo');
-      botones.get(actual).removeAttribute('aria-current');
-    }
+    if (actual) montadas.get(actual).el.classList.remove('activo');
+    for (const boton of botones.values()) { boton.classList.remove('activo'); boton.removeAttribute('aria-current'); }
     const { el, api } = montadas.get(s.id);
     el.classList.add('activo');
-    botones.get(s.id).classList.add('activo');
-    botones.get(s.id).setAttribute('aria-current', 'page');
+    const marcado = botones.get(s.padre ?? s.id);
+    marcado.classList.add('activo');
+    marcado.setAttribute('aria-current', 'page');
     actual = s.id;
     api.alMostrar?.();
 
     if (historial) history.replaceState(null, '', `#${s.id}`);   // recuerda la sección al recargar
   }
+
+  // Desde código: si ya estás en esa sección, se recarga para que aparezca lo recién guardado
+  navegar = (id) => (id === actual ? montadas.get(id).api.alMostrar?.() : ir(id));
+  alVolver = () => {
+    const padre = secciones.find((x) => x.id === actual)?.padre;
+    if (padre) ir(padre);
+    return Boolean(padre);
+  };
 
   window.addEventListener('hashchange', () => ir(location.hash.slice(1), { historial: false }));
   ir(location.hash.slice(1) || porDefecto);

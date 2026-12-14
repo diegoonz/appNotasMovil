@@ -1,11 +1,11 @@
 # appNotasMovil
 
 App personal para iPhone (PWA) que sustituye al bloc de notas, a Recordatorios y a tres chats de WhatsApp.
-Cinco secciones en la barra inferior: **Agenda**, **Compras**, **Notas**, **Recordatorios** y **Perris**.
+Barra inferior: **Agenda**, **Compras**, **Notas**, **Claude** y **Más** (dentro de Más: **Recordatorios** y **Perris**).
 
 HTML + CSS + JavaScript puro (módulos ES), sin frameworks ni compilación: GitHub Pages sirve los archivos tal cual.
 
-> Estado: Las cinco secciones guardan sus datos en IndexedDB (solo en este iPhone).
+> Estado: todas las secciones guardan sus datos en IndexedDB (solo en este iPhone).
 > Las contraseñas no van en esta app.
 
 ## Estructura
@@ -20,7 +20,11 @@ HTML + CSS + JavaScript puro (módulos ES), sin frameworks ni compilación: GitH
 | `css/chat.css` | Burbujas, caja de texto y fondo doodle de los chats. |
 | `js/app.js` | Arranque: registra secciones, ajusta el teclado de iOS y el service worker. |
 | `js/router.js` | Barra inferior y cambio de sección sin recargar (recuerda la sección por `#hash`). |
-| `js/compras/` | Sección Compras (checklist): `datos.js` (almacén `compras`). |
+| `js/compras/` | Sección Compras (checklist con foto opcional): `datos.js` (almacén `compras`). |
+| `js/claude/` | Sección Claude: enlaces, ideas e imágenes con #etiquetas (`datos.js`, almacén `ia`; `formulario.js`). |
+| `js/compartir.js` | Lo que llega por `?destino=…` o por el portapapeles (ver «Compartir hacia la app»). |
+| `js/imagenes.js` | Reduce las fotos (1200 px, JPEG 0.8), miniaturas y visor. |
+| `css/claude.css`, `css/tema.css` | Estilo de Claude y Más; tema claro (diseño B), que se carga el último. |
 | `js/atras.js` | Pila de «atrás»: el gesto de deslizar desde el borde izquierdo cierra la pantalla de más arriba. |
 | `js/migracion.js` | Una sola vez: pasa los mensajes de la antigua sección Claude a una nota «Claude (archivo)». |
 | `js/pulsacion.js` | Pulsación larga (la usan Compras y Recordatorios). |
@@ -47,6 +51,42 @@ y abrir `http://localhost:8080` (en el navegador, F12 → modo móvil). El servi
 4. `git add -A && git commit -m "..." && git push` y espera ~1 minuto a GitHub Pages.
 5. En el iPhone, cierra la app del todo y ábrela dos veces: la primera descarga la versión nueva, la segunda ya la usa.
 
+
+## Compartir hacia la app (Atajo «Guardar en Notas»)
+
+iOS no deja que una app web aparezca en la hoja de compartir, así que se hace con un Atajo.
+
+> **Aviso importante, sin probar en tu iPhone:** un Atajo con «Abrir URL» suele abrir **Safari**, no la app
+> instalada en la pantalla de inicio, y Safari guarda sus datos **aparte**. Si te pasa (lo guardado no aparece
+> en la app), usa la **variante B**, que no depende de eso.
+
+### Lo que entiende la app
+- `?destino=claude|compras|notas&texto=...&url=...` guarda el elemento al abrir y limpia la URL.
+- `?destino=...&pegar=imagen` muestra el botón **Pegar imagen** (iOS exige un toque para leer el portapapeles).
+- Al pegar (botón de Claude o **Más → Pegar y guardar**), si el texto empieza por `appnotas:compras`
+  (o `claude`, o `notas`) en la primera línea, va directo a esa sección.
+
+### Variante A: abrir la URL
+1. **Atajos → +** → nombre **Guardar en Notas**.
+2. **(i)** → activa **Mostrar en la hoja de compartir**. En los tipos aceptados deja **URL**, **Texto** e **Imágenes**.
+3. Añade **Elegir del menú** con tres opciones: `Claude`, `Compras`, `Notas`.
+4. Dentro de cada opción, repite estas acciones cambiando `claude` por `compras` o `notas`:
+   - **Si** la Entrada del atajo es una imagen:
+     - **Copiar al portapapeles** → Entrada del atajo.
+     - **Abrir URL** → `https://diegoonz.github.io/appNotasMovil/?destino=claude&pegar=imagen`
+   - **Si no:**
+     - **Codificar URL** → Entrada del atajo.
+     - **Texto** → `https://diegoonz.github.io/appNotasMovil/?destino=claude&texto=` + *Texto codificado*.
+     - **Abrir URL** → ese Texto.
+
+### Variante B: copiar y pegar dentro de la app
+1. Pasos 1 a 3 iguales.
+2. En cada opción del menú:
+   - Si es imagen: **Copiar al portapapeles** → Entrada del atajo.
+   - Si no: **Texto** → primera línea `appnotas:claude`, segunda línea la *Entrada del atajo*; después
+     **Copiar al portapapeles** → ese Texto.
+3. Al final: **Mostrar notificación** → «Copiado. Abre Notas y pégalo».
+4. En la app: **Más → Pegar y guardar** (con imagen te pregunta la sección).
 
 ## Crear el Atajo "Crear recordatorio"
 

@@ -1,5 +1,8 @@
 // Punto de entrada: registra las secciones, arranca el router y el service worker.
-import { iniciarRouter } from './router.js';
+import { iniciarRouter, volverSeccion } from './router.js';
+import claude from './vistas/claude.js';
+import mas from './vistas/mas.js';
+import { atenderEnlace } from './compartir.js';
 import agenda from './vistas/agenda.js';
 import compras from './vistas/compras.js';
 import notas from './vistas/notas.js';
@@ -13,10 +16,14 @@ import { atras } from './atras.js';
 pedirPersistencia();   // pide a iOS que no borre los datos guardados
 
 // El orden de este array es el orden de la barra inferior
-const SECCIONES = [agenda, compras, notas, recordatorios, perris];
+// Recordatorios y Perris tienen `padre: 'mas'`: no salen en la barra, se abren desde Más.
+const SECCIONES = [agenda, compras, notas, claude, mas, recordatorios, perris];
 
 // La sección Claude se retiró: sus mensajes pasan a una nota antes de abrir Notas
-migrarClaude().finally(() => iniciarRouter(SECCIONES, 'agenda'));
+// atenderEnlace guarda lo que llegue en la URL (?destino=…) antes de pintar la primera pantalla
+migrarClaude()
+  .finally(() => atenderEnlace().catch((e) => console.error('No se pudo guardar lo compartido', e)))
+  .finally(() => iniciarRouter(SECCIONES, 'agenda'));
 
 // ---- Teclado en iPhone ----
 // 1) La barra inferior se esconde en cuanto se enfoca un campo de texto (focusin/focusout): es
@@ -98,7 +105,7 @@ document.addEventListener('dblclick', (e) => { if (!esCampo(e.target)) e.prevent
     const dx = t.clientX - ini.x;
     const dy = Math.abs(t.clientY - ini.y);
     ini = null;
-    if (dx > 70 && dx > dy * 1.5) atras();
+    if (dx > 70 && dx > dy * 1.5 && !atras()) volverSeccion();
   }, { passive: true });
   document.addEventListener('touchcancel', () => { ini = null; }, { passive: true });
 }

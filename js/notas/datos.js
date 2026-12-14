@@ -1,6 +1,6 @@
 // Acceso a los datos de Notas. Cada nota es un registro; el título NO se guarda aparte:
 // es la primera línea no vacía del texto (como en Apple Notas).
-//   { id, texto, fijada:bool, creada:timestamp, editada:timestamp }
+//   { id, texto, fijada:bool, creada:timestamp, editada:timestamp, imagen?:Blob }
 import { listar, guardar, borrar } from '../db.js';
 
 const ALMACEN = 'notas';
@@ -12,9 +12,10 @@ export async function listarNotas() {
 }
 
 /** Crea una nota. Devuelve la nota completa (con su id). */
-export async function crear(texto) {
+export async function crear(texto, imagen = null) {
   const ahora = Date.now();
   const nota = { texto, fijada: false, creada: ahora, editada: ahora };
+  if (imagen) nota.imagen = imagen;
   nota.id = await guardar(ALMACEN, nota);
   return nota;
 }

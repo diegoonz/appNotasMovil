@@ -3,6 +3,7 @@
 import { iconos } from '../icons.js';
 import { hoja, toast } from '../ui.js';
 import { apilar } from '../atras.js';
+import { imagenDe, verImagen } from '../imagenes.js';
 import * as datos from './datos.js';
 
 const ESPERA_GUARDADO = 500;   // ms sin teclear antes de guardar
@@ -60,7 +61,17 @@ export function abrirEditor(raiz, { nota = null, alCerrar, alCambiar }) {
   area.placeholder = 'Empieza a escribir…';
   area.value = guardado;                // .value: el texto nunca se interpreta como HTML
 
-  editor.append(cab, estado, area);
+  editor.append(cab, estado);
+  if (nota?.imagen) {
+    const foto = document.createElement('button');
+    foto.type = 'button';
+    foto.className = 'nota-foto';
+    foto.setAttribute('aria-label', 'Ver foto');
+    foto.append(imagenDe(nota.imagen));
+    foto.addEventListener('click', () => verImagen(nota.imagen));
+    editor.append(foto);
+  }
+  editor.append(area);
   raiz.append(editor);
   document.body.classList.add('editando-nota');
 
@@ -105,7 +116,7 @@ export function abrirEditor(raiz, { nota = null, alCerrar, alCambiar }) {
     document.body.classList.remove('editando-nota');
     await guardarAhora();
     await cola;
-    if (!borrada && actual && vacia) await datos.quitar(actual.id);   // sin notas en blanco
+    if (!borrada && actual && vacia && !actual.imagen) await datos.quitar(actual.id);   // sin notas en blanco
     alCerrar?.();
   }
 

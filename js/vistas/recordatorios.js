@@ -20,6 +20,7 @@ export default {
   id: 'recordatorios',
   titulo: 'Recordatorios',
   icono: 'recordatorios',
+  padre: 'mas',
   montar(el) {
     const cab = cabecera({ icono: 'recordatorios', titulo: 'Recordatorios', sub: 'Cosas que te tienen que avisar' });
     const sub = cab.querySelector('.sub');

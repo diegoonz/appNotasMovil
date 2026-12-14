@@ -9,6 +9,7 @@ export async function pintarDia(el, { fecha, ir, volver }) {
   const rel = relativa(fecha);
   let editando = null;      // apunte que se está editando (o null)
   let hora = null;          // hora opcional del próximo apunte
+  let previo = { texto: '', hora: null };   // lo que había a medias antes de editar
 
   // ---------- Cabecera ----------
   const cab = document.createElement('header');
@@ -144,6 +145,7 @@ export async function pintarDia(el, { fecha, ir, volver }) {
     enviar.disabled = texto.value.trim() === '';
   }
   function empezarEdicion(it) {
+    if (!editando) previo = { texto: texto.value, hora };
     editando = it;
     hora = it.hora;
     entradaHora.value = it.hora ?? '';
@@ -154,9 +156,10 @@ export async function pintarDia(el, { fecha, ir, volver }) {
   }
   function terminarEdicion() {
     editando = null;
-    hora = null;
-    entradaHora.value = '';
-    texto.value = '';
+    hora = previo.hora;
+    entradaHora.value = hora ?? '';
+    texto.value = previo.texto;
+    previo = { texto: '', hora: null };
     pintarBarra();
     ajustar();
   }

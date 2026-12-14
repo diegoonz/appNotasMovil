@@ -206,7 +206,16 @@ export default {
       });
       barra.append(t, c);
     }
+    let previo = { texto: '', foto: null };     // lo que había a medias antes de editar
+    function recuperarPrevio() {
+      texto.value = previo.texto;
+      foto = previo.foto;
+      previo = { texto: '', foto: null };
+      pintarBarra();
+      ajustar();
+    }
     function empezarEdicion(c) {
+      if (!editando) previo = { texto: texto.value, foto };
       editando = c;
       foto = null;
       texto.value = c.texto;
@@ -216,10 +225,7 @@ export default {
     }
     function terminarEdicion() {
       editando = null;
-      foto = null;
-      texto.value = '';
-      pintarBarra();
-      ajustar();
+      recuperarPrevio();
     }
 
     adjuntar.addEventListener('click', () => archivo.click());
@@ -265,6 +271,7 @@ export default {
           pintarBarra();
           await datos.actualizar(c);
           for (const t of resto) await datos.crear(t);
+          recuperarPrevio();
         } else {
           const ya = new Map(pendientes.map((c) => [c.texto.toLocaleLowerCase('es'), c]));
           let repetidos = 0;

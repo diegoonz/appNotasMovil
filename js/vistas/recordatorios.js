@@ -187,6 +187,7 @@ export default {
       fondo.className = 'rec-fondo';
       const panel = document.createElement('form');
       panel.className = 'rec-panel';
+      panel.noValidate = true;   // la hora pasada se comprueba al guardar; el min del campo oculto bloqueaba el envío
 
       const titulo = document.createElement('p');
       titulo.className = 'hoja-titulo';

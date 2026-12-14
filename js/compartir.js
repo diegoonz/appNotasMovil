@@ -110,5 +110,5 @@ export async function atenderEnlace() {
   history.replaceState(null, '', `${location.pathname}#${destino}`);
   if (p.get('pegar') === 'imagen') { avisoPegarImagen(destino, texto, url); return; }
   const deshacer = await guardarEn(destino, { texto, url });
-  if (deshacer) avisar(destino, deshacer);
+  if (deshacer || (destino === 'compras' && texto.trim())) avisar(destino, deshacer);   // repetido: se avisa
 }

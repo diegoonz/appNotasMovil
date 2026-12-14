@@ -252,34 +252,41 @@ export default {
       foto = null;
       ajustar();
       if (!editando) { borr.borrar(); pintarBarra(); }
-      if (editando) {
-        const c = editando;
-        const [primera, ...resto] = lineas;
-        if (pendientes.some((x) => x.id !== c.id && x.texto.toLocaleLowerCase('es') === primera.toLocaleLowerCase('es'))) {
-          texto.value = primera; foto = adjunta; ajustar(); pintarBarra(); toast('Ya hay otro igual en la lista'); return;
-        }
-        c.texto = primera;
-        if (adjunta) c.imagen = adjunta;
-        editando = null;
-        pintarBarra();
-        await datos.actualizar(c);
-        for (const t of resto) await datos.crear(t);
-      } else {
-        const ya = new Map(pendientes.map((c) => [c.texto.toLocaleLowerCase('es'), c]));
-        let repetidos = 0;
-        for (const [n, t] of lineas.entries()) {
-          const imagen = n === 0 ? adjunta : null;
-          const igual = ya.get(t.toLocaleLowerCase('es'));
-          if (igual !== undefined) {
-            // Si ya estaba y ahora llega con foto, se le pone la foto en vez de perderla
-            if (imagen && igual) { igual.imagen = imagen; await datos.actualizar(igual); }
-            else repetidos++;
-            continue;
+      try {
+        if (editando) {
+          const c = editando;
+          const [primera, ...resto] = lineas;
+          if (pendientes.some((x) => x.id !== c.id && x.texto.toLocaleLowerCase('es') === primera.toLocaleLowerCase('es'))) {
+            texto.value = primera; foto = adjunta; ajustar(); pintarBarra(); toast('Ya hay otro igual en la lista'); return;
           }
-          ya.set(t.toLocaleLowerCase('es'), null);
-          await datos.crear(t, imagen);
+          c.texto = primera;
+          if (adjunta) c.imagen = adjunta;
+          editando = null;
+          pintarBarra();
+          await datos.actualizar(c);
+          for (const t of resto) await datos.crear(t);
+        } else {
+          const ya = new Map(pendientes.map((c) => [c.texto.toLocaleLowerCase('es'), c]));
+          let repetidos = 0;
+          for (const [n, t] of lineas.entries()) {
+            const imagen = n === 0 ? adjunta : null;
+            const igual = ya.get(t.toLocaleLowerCase('es'));
+            if (igual !== undefined) {
+              // Si ya estaba y ahora llega con foto, se le pone la foto en vez de perderla
+              if (imagen && igual) { igual.imagen = imagen; await datos.actualizar(igual); }
+              else repetidos++;
+              continue;
+            }
+            ya.set(t.toLocaleLowerCase('es'), null);
+            await datos.crear(t, imagen);
+          }
+          if (repetidos) toast(repetidos === 1 ? 'Ya estaba en la lista' : `${repetidos} ya estaban en la lista`);
         }
-        if (repetidos) toast(repetidos === 1 ? 'Ya estaba en la lista' : `${repetidos} ya estaban en la lista`);
+      } catch (err) {
+        console.error('No se pudo guardar la compra', err);
+        texto.value = lineas.join('\n'); foto = adjunta; ajustar(); borr.guardar(); pintarBarra();
+        toast('No se pudo guardar. Lo escrito sigue en la caja');
+        return;
       }
       await recargar();
       zona.scrollTop = 0;

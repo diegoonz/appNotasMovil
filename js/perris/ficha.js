@@ -103,7 +103,15 @@ export function abrirFicha(raiz, ctx, clave, alCerrar) {
   }
 
   function editar(m) {
+    // Un pago no puede superar lo que quedaba pendiente sin contarlo, ni cambiar de persona: invertiría la deuda
+    let validar = null;
+    if (m.tipo === 'pago') {
+      const sinEl = persona().saldo - datos.delta(m);
+      const tope = Math.max(m.sentido === 'me-pagan' ? sinEl : -sinEl, m.centimos);
+      validar = (c) => (c > tope ? `Como mucho ${datos.eur(tope)}` : null);
+    }
     ctx.formulario({
+      validar, personaFija: m.tipo === 'pago',
       titulo: m.tipo === 'pago' ? 'Editar pago' : 'Editar movimiento', nombre: m.persona, nombres: ctx.nombres(),
       mostrarTipo: m.tipo !== 'pago', tipo: m.tipo, cantidad: datos.aTexto(m.centimos), concepto: m.concepto, boton: 'Guardar',
       alGuardar: async ({ persona: nombre, centimos, concepto, tipo }) => {

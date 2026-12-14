@@ -3,6 +3,7 @@ import { iconos } from '../icons.js';
 import { toast, hoja } from '../ui.js';
 import { sumar, relativa, nombreDia, diaMes } from '../fechas.js';
 import * as datos from './datos.js';
+import { borrador } from '../borradores.js';
 
 export async function pintarDia(el, { fecha, ir, volver }) {
   const rel = relativa(fecha);
@@ -162,6 +163,8 @@ export async function pintarDia(el, { fecha, ir, volver }) {
 
   entradaHora.addEventListener('change', () => { hora = entradaHora.value || null; pintarBarra(); });
   texto.addEventListener('input', ajustar);
+  // Lo escrito o pegado a medias sobrevive aunque salgas de la app (no se guarda mientras editas un apunte)
+  const borr = borrador(texto, `agenda:${fecha}`, { activo: () => !editando, alRestaurar: () => queueMicrotask(ajustar) });
 
   caja.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -170,6 +173,7 @@ export async function pintarDia(el, { fecha, ir, volver }) {
     // Se vacía la caja ANTES del primer await: un segundo toque rápido ya no encuentra texto (sin duplicados)
     texto.value = '';
     ajustar();
+    if (!editando) borr.borrar();
     if (editando) {
       const [primera, ...resto] = datos.dividir(t);
       if (primera) {

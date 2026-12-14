@@ -5,6 +5,7 @@ import { apilar } from '../atras.js';
 import { pintarInicio } from '../agenda/inicio.js';
 import { pintarSemana } from '../agenda/semana.js';
 import { pintarDia } from '../agenda/dia.js';
+import { recordar } from '../borradores.js';
 
 const PANTALLAS = { inicio: pintarInicio, semana: pintarSemana, dia: pintarDia };
 
@@ -13,7 +14,11 @@ export default {
   titulo: 'Agenda',
   icono: 'agenda',
   montar(raiz) {
-    const estado = { pantalla: 'inicio', fecha: hoy(), origen: 'inicio' };
+    // Al reabrir la app vuelves al mismo día que tenías abierto (si era de hoy en adelante o reciente)
+    const previo = recordar.leer('agenda');
+    const estado = previo?.pantalla === 'dia' && previo.fecha
+      ? { pantalla: 'dia', fecha: previo.fecha, origen: previo.origen ?? 'inicio' }
+      : { pantalla: 'inicio', fecha: hoy(), origen: 'inicio' };
     let ficha = 0;                       // evita que una pantalla lenta pise a otra más nueva
 
     async function pintar() {
@@ -32,6 +37,7 @@ export default {
       if (pantalla === 'dia' && estado.pantalla !== 'dia') estado.origen = estado.pantalla;
       estado.pantalla = pantalla;
       if (fecha) estado.fecha = fecha;
+      recordar.guardar('agenda', estado);
       return pintar();
     }
 

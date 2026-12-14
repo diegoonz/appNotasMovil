@@ -3,7 +3,7 @@
  * >>> SUBE ESTE NÚMERO cada vez que cambies algo (HTML, CSS, JS, iconos...). <<<
  * Al cambiar, el iPhone descarga todo de nuevo y borra la caché antigua.
  */
-const CACHE_VERSION = 12;
+const CACHE_VERSION = 13;
 const CACHE = `appnotas-v${CACHE_VERSION}`;
 
 // Todo lo que la app necesita para abrir sin conexión (rutas relativas al sw.js)
@@ -39,6 +39,7 @@ const ARCHIVOS = [
   'js/router.js',
   'js/icons.js',
   'js/ui.js',
+  'js/borradores.js',
   'js/atajos.js',
   'js/vistas/agenda.js',
   'js/vistas/compras.js',
@@ -69,23 +70,24 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Primero la red (así siempre ves la última versión); si no hay conexión, la caché.
-// Lo que baja bien se guarda en la caché para la próxima vez sin conexión.
+// Primero la caché (la app abre al instante, sin esperar a la red) y, a la vez, se pide la versión
+// nueva en segundo plano para la próxima apertura. Antes era "primero la red": con mala cobertura
+// cada uno de los ~40 archivos esperaba a internet y la app tardaba en abrir.
+// Las versiones nuevas llegan al subir CACHE_VERSION: el iPhone instala este sw.js nuevo y la app
+// se recarga sola (ver app.js, controllerchange).
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+  if (url.origin !== location.origin) return;           // lo de fuera (miniaturas, etc.) va directo
+  const navegacion = e.request.mode === 'navigate';
   e.respondWith(
-    fetch(e.request, { cache: 'no-cache' })
-      .then((resp) => {
-        if (resp.ok && new URL(e.request.url).origin === location.origin) {
-          const copia = resp.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, copia));
-        }
-        return resp;
-      })
-      .catch(() =>
-        caches.match(e.request, { ignoreSearch: true }).then((hit) =>
-          hit || (e.request.mode === 'navigate' ? caches.match('index.html') : Response.error())
-        )
-      )
+    caches.open(CACHE).then(async (c) => {
+      const hit = await c.match(navegacion ? 'index.html' : e.request, { ignoreSearch: true });
+      const red = fetch(e.request, { cache: 'no-cache' })
+        .then((resp) => { if (resp.ok && !navegacion) c.put(e.request, resp.clone()); return resp; })
+        .catch(() => null);
+      if (hit) { e.waitUntil(red); return hit; }
+      return (await red) || (navegacion ? c.match('index.html') : Response.error());
+    })
   );
 });

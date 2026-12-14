@@ -5,6 +5,7 @@ import { iconos } from '../icons.js';
 import { pulsacionLarga } from '../pulsacion.js';
 import { apilar } from '../atras.js';
 import * as datos from '../compras/datos.js';
+import { borrador } from '../borradores.js';
 
 export default {
   id: 'compras',
@@ -198,6 +199,7 @@ export default {
     }
 
     texto.addEventListener('input', ajustar);
+    const borr = borrador(texto, 'compras', { activo: () => !editando, alRestaurar: () => queueMicrotask(ajustar) });
     // Intro = añadir (como en una lista de la compra). Mayús+intro, o pegar varias líneas, hace varios artículos.
     texto.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); caja.requestSubmit(); }
@@ -210,6 +212,7 @@ export default {
       // Se vacía la caja ANTES del primer await: un segundo toque rápido ya no encuentra texto (sin duplicados)
       texto.value = '';
       ajustar();
+      if (!editando) borr.borrar();
       if (editando) {
         const c = editando;
         const [primera, ...resto] = lineas;

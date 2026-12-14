@@ -29,9 +29,12 @@ const esCampo = (n) => n instanceof HTMLElement
     || (n.matches('input') && !['checkbox', 'radio', 'button', 'submit', 'range', 'file'].includes(n.type)));
 
 let soltarTeclado;
+let enfocadoEn = 0;
+const quitarTeclado = () => { clearTimeout(soltarTeclado); document.body.classList.remove('teclado'); };
 document.addEventListener('focusin', (e) => {
   if (!esCampo(e.target)) return;
   clearTimeout(soltarTeclado);
+  enfocadoEn = Date.now();
   document.body.classList.add('teclado');
 });
 document.addEventListener('focusout', () => {
@@ -44,15 +47,41 @@ document.addEventListener('focusout', () => {
 
 const vv = window.visualViewport;
 if (vv) {
+  let comprobar;
   const ajustar = () => {
     const raiz = document.documentElement.style;
     raiz.setProperty('--app-h', `${vv.height}px`);
     raiz.setProperty('--app-y', `${vv.offsetTop}px`);
+    // Red de seguridad para la barra inferior: si el teclado ya no está a la vista pero iOS dejó el
+    // campo "enfocado" (pasa al guardar, al cerrar una hoja o al bajar el teclado), la barra vuelve.
+    clearTimeout(comprobar);
+    comprobar = setTimeout(() => {
+      const tecladoVisible = window.innerHeight - vv.height > 120;
+      if (!tecladoVisible && document.body.classList.contains('teclado') && Date.now() - enfocadoEn > 600) {
+        if (esCampo(document.activeElement)) document.activeElement.blur();
+        quitarTeclado();
+      }
+    }, 250);
   };
   vv.addEventListener('resize', ajustar);
   vv.addEventListener('scroll', ajustar);
   ajustar();
 }
+
+// ---- Como en WhatsApp: arrastrar la lista hacia abajo cierra el teclado ----
+{
+  let y0 = null;
+  document.addEventListener('touchstart', (e) => {
+    y0 = e.target.closest?.('.chat-mensajes, .scroll') && esCampo(document.activeElement) ? e.touches[0].clientY : null;
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (y0 !== null && e.touches[0].clientY - y0 > 40) { document.activeElement.blur(); y0 = null; }
+  }, { passive: true });
+}
+
+// ---- Sin zoom con pellizco ni doble toque (iOS ignora user-scalable=no) ----
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('dblclick', (e) => { if (!esCampo(e.target)) e.preventDefault(); });
 
 // ---- Gesto "atrás" ----
 // Una app instalada en el iPhone no tiene el gesto de Safari para volver. Deslizar desde el borde
@@ -78,5 +107,13 @@ if (vv) {
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Service worker no registrado:', err));
+  });
+  // Cuando llega una versión nueva (subida a GitHub), la app se recarga sola una vez
+  let recargado = false;
+  const habiaControlador = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!habiaControlador || recargado) return;
+    recargado = true;
+    location.reload();
   });
 }

@@ -2,6 +2,9 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
+/* Sin zoom al tocar dos veces (iOS lo hace aunque el viewport lo prohíba) y sin el retraso de 300 ms */
+html, body, * { touch-action: manipulation; }
+
 html, body {
   margin: 0;
   height: 100%;

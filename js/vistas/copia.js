@@ -16,7 +16,11 @@ export default {
       <button type="button" class="boton principal" data-a="guardar" hidden>Guardar archivo</button>
       <p class="ayuda">Las contraseñas van cifradas. <strong>Todo lo demás va sin cifrar</strong>: no compartas el archivo.</p>
       <label class="boton-archivo">Importar una copia (.json)<input type="file" accept=".json,application/json" hidden></label>
-      <p class="resultado" role="status"></p>`;
+      <p class="resultado" role="status"></p>
+      <form class="claves-copia" hidden>
+        <input class="campo" type="password" autocomplete="off" placeholder="Contraseña maestra de la copia" aria-label="Contraseña maestra de la copia">
+        <button type="submit" class="boton principal">Importar contraseñas</button>
+      </form>`;
     const preparar = zona.querySelector('[data-a=preparar]');
     const guardar = zona.querySelector('[data-a=guardar]');
     const archivo = zona.querySelector('input');
@@ -62,21 +66,44 @@ export default {
       }
     });
 
+    const puerta = zona.querySelector('.claves-copia');
+    const maestra = puerta.querySelector('input');
+    let pendiente = null;                     // copia cuyas contraseñas esperan la maestra
+
+    const AVISOS = {
+      'otra-maestra': ' · Las contraseñas NO se han importado: aquí ya hay contraseñas con otra maestra',
+      'pide-maestra': ' · Para las contraseñas, escribe la maestra de esa copia',
+      'maestra-mala': ' · Esa no es la contraseña de la copia',
+    };
+
+    async function aplicar(datos, clave = '') {
+      resultado.textContent = 'Importando…';
+      const r = await restaurar(datos, clave);
+      resultado.textContent = `${r.nuevos} añadidos · ${r.repetidos} ya estaban${AVISOS[r.claves] ?? ''}`;
+      pendiente = r.claves === 'pide-maestra' || r.claves === 'maestra-mala' ? datos : null;
+      puerta.hidden = !pendiente;
+      maestra.value = '';
+    }
+
     archivo.addEventListener('change', async () => {
       const f = archivo.files[0];
       archivo.value = '';
       if (!f) return;
-      resultado.textContent = 'Importando…';
       try {
-        const r = await restaurar(JSON.parse(await f.text()));
-        resultado.textContent = `${r.nuevos} añadidos · ${r.repetidos} ya estaban`
-          + (r.claves === 'ok' ? '' : ' · Las contraseñas NO se han importado: la copia usa otra contraseña maestra');
+        await aplicar(JSON.parse(await f.text()));
       } catch (e) {
         console.warn(e);
         resultado.textContent = 'Ese archivo no es una copia de esta app.';
       }
     });
 
-    return { alMostrar: () => { reiniciar(); resultado.textContent = ''; } };
+    puerta.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!pendiente || !maestra.value) return;
+      try { await aplicar(pendiente, maestra.value); } catch (err) { console.warn(err); toast('No se pudo importar'); }
+    });
+
+    const olvidar = () => { pendiente = null; maestra.value = ''; puerta.hidden = true; };
+    return { alMostrar: () => { reiniciar(); olvidar(); resultado.textContent = ''; }, alOcultar: olvidar };
   },
 };

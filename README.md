@@ -121,7 +121,8 @@ Siempre hay vista previa antes de guardar, y lo que ya existe idéntico se salta
 ## Copia de seguridad (Más → Copia de seguridad)
 
 Exporta todo a un `.json` (contraseñas cifradas; **lo demás en claro**). Importar no borra nada: añade lo que
-falta. Las contraseñas solo se mezclan si la copia usa la misma maestra, o si aquí no hay ninguna guardada.
+falta. Las contraseñas solo se añaden si la copia usa tu misma maestra o, si aquí no hay ninguna, escribiendo
+la maestra de la copia.
 
 ## Crear el Atajo "Crear recordatorio"
 

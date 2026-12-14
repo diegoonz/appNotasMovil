@@ -2,6 +2,7 @@
 // en base64; las contraseñas salen y entran CIFRADAS. Importar nunca borra: añade lo que falta.
 import { listar, guardar } from './db.js';
 import { urlSegura } from './claude/datos.js';
+import { comprobar, metaValida, registroValido } from './claves/datos.js';
 
 const ALMACENES = ['agenda', 'notas', 'recordatorios', 'perris', 'compras', 'ia', 'claude', 'claves'];
 
@@ -47,25 +48,37 @@ export async function exportar() {
 /** Texto estable de un registro, sin el id, para saber si ya lo tenemos. */
 const huella = (r) => JSON.stringify(Object.keys(r).filter((k) => k !== 'id').sort().map((k) => [k, r[k]]));
 
-/** Devuelve { nuevos, repetidos, claves: 'ok' | 'otra-maestra' }. Lanza si el archivo no es una copia. */
-export async function restaurar(copia) {
+/**
+ * ¿Se pueden añadir las contraseñas de la copia? 'ok' | 'sin-claves' | 'pide-maestra' | 'maestra-mala' | 'otra-maestra'.
+ * Los datos de la maestra NUNCA se pisan si aquí ya hay contraseñas, y para adoptar los de la copia hay
+ * que escribir su contraseña: así un archivo manipulado no puede cambiarte la maestra sin que lo sepas.
+ */
+async function prepararClaves(suya, maestra) {
+  if (!suya) return 'sin-claves';
+  if (!metaValida(suya)) return 'sin-claves';
+  const mia = (await listar('claves_meta'))[0];
+  if (mia && aBase64(mia.sal) === aBase64(suya.sal)) return 'ok';                  // misma maestra de siempre
+  if (mia && (await listar('claves')).length) return 'otra-maestra';
+  if (!maestra) return 'pide-maestra';
+  if (!(await comprobar(suya, maestra))) return 'maestra-mala';
+  await guardar('claves_meta', { id: 'maestra', sal: suya.sal, iteraciones: suya.iteraciones, iv: suya.iv, control: suya.control });
+  return 'ok';
+}
+
+/** Devuelve { nuevos, repetidos, claves }. Lanza si el archivo no es una copia. */
+export async function restaurar(copia, maestra = '') {
   if (copia?.app !== 'appNotasMovil' || typeof copia.almacenes !== 'object') throw new Error('No es una copia de esta app');
   const registros = (a) => (Array.isArray(copia.almacenes[a]) ? copia.almacenes[a].filter((r) => r && typeof r === 'object') : []);
-  let nuevos = 0, repetidos = 0, claves = 'ok';
-
-  // Las contraseñas solo se pueden mezclar si se cifraron con la misma maestra (misma sal)
+  let nuevos = 0, repetidos = 0;
   const suya = registros('claves_meta')[0];
-  const mia = (await listar('claves_meta'))[0];
-  if (suya && mia && (await codificar(mia)).sal.$bytes !== suya.sal?.$bytes) {
-    if ((await listar('claves')).length) claves = 'otra-maestra';
-    else await guardar('claves_meta', descodificar(suya));              // almacén vacío: manda la copia
-  } else if (suya && !mia) await guardar('claves_meta', descodificar(suya));
+  const claves = registros('claves').length ? await prepararClaves(suya && descodificar(suya), maestra) : 'sin-claves';
 
   for (const a of ALMACENES) {
     if (a === 'claves' && claves !== 'ok') continue;
     const ya = new Set(await Promise.all((await listar(a)).map(async (r) => huella(await codificar(r)))));
     for (const r of registros(a)) {
       const limpio = descodificar(r);
+      if (a === 'claves' && !registroValido(limpio)) continue;
       const h = huella(await codificar(limpio));
       if (ya.has(h)) { repetidos++; continue; }
       ya.add(h);

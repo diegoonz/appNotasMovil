@@ -26,6 +26,12 @@ const meta = async () => (await listar('claves_meta')).find((m) => m.id === 'mae
 
 export const hayMaestra = async () => Boolean(await meta());
 
+// Lo que viene de una copia de seguridad no es de fiar: se comprueba la forma antes de guardarlo
+const bytes = (v, min, max = min) => v instanceof Uint8Array && v.length >= min && v.length <= max;
+export const metaValida = (m) => Boolean(m) && bytes(m.sal, 16) && bytes(m.iv, 12) && bytes(m.control, 17, 200)
+  && Number.isInteger(m.iteraciones) && m.iteraciones >= 100000 && m.iteraciones <= 2000000;
+export const registroValido = (r) => bytes(r.iv, 12) && bytes(r.datos, 17, 100000);
+
 export async function crearMaestra(maestra) {
   if (await meta()) throw new Error('Ya hay una contraseña maestra');
   const sal = crypto.getRandomValues(new Uint8Array(16));
@@ -36,8 +42,10 @@ export async function crearMaestra(maestra) {
 }
 
 /** Devuelve la clave AES, o null si la maestra no es correcta. */
-export async function desbloquear(maestra) {
-  const m = await meta();
+export const desbloquear = async (maestra) => comprobar(await meta(), maestra);
+
+/** Clave AES si `maestra` abre esos datos; null si no. */
+export async function comprobar(m, maestra) {
   const clave = await derivar(maestra, m.sal, m.iteraciones);
   try {
     return (await descifrar(clave, { iv: m.iv, datos: m.control })) === CONTROL ? clave : null;
@@ -46,7 +54,13 @@ export async function desbloquear(maestra) {
 
 export async function listarEntradas(clave) {
   const lista = [];
-  for (const r of await listar('claves')) lista.push({ ...(await descifrar(clave, r)), id: r.id });
+  for (const r of await listar('claves')) {
+    try {
+      const e = await descifrar(clave, r);
+      if (typeof e?.servicio !== 'string') continue;
+      lista.push({ ...e, id: r.id });
+    } catch (err) { console.warn('Entrada ilegible, se omite', r.id, err.name); }      // una mala no tapa las demás
+  }
   return lista.sort((a, b) => a.servicio.localeCompare(b.servicio, 'es', { sensitivity: 'base' }));
 }
 

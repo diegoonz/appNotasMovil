@@ -3,7 +3,7 @@
  * >>> SUBE ESTE NÚMERO cada vez que cambies algo (HTML, CSS, JS, iconos...). <<<
  * Al cambiar, el iPhone descarga todo de nuevo y borra la caché antigua.
  */
-const CACHE_VERSION = 16;
+const CACHE_VERSION = 17;
 const CACHE = `appnotas-v${CACHE_VERSION}`;
 
 // Todo lo que la app necesita para abrir sin conexión (rutas relativas al sw.js)
@@ -59,6 +59,8 @@ const ARCHIVOS = [
   'js/importar/guardar.js',
   'js/claves/datos.js',
   'js/copia.js',
+  'js/avisos.js',
+  'js/recordatorios/tarjeta-avisos.js',
   'js/vistas/importar.js',
   'js/vistas/claves.js',
   'js/vistas/copia.js',
@@ -106,4 +108,27 @@ self.addEventListener('fetch', (e) => {
       return (await red) || (navegacion ? c.match('index.html') : Response.error());
     })
   );
+});
+
+// ---------- Avisos (los manda el servidor de la carpeta servidor/) ----------
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data.json(); } catch { /* sin datos: aviso genérico */ }
+  const hora = d.cuando ? new Date(d.cuando).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '';
+  // iOS exige enseñar siempre una notificación por cada push
+  e.waitUntil(self.registration.showNotification(d.titulo || 'Recordatorio', {
+    body: hora ? `Recordatorio de las ${hora}` : 'Recordatorio',
+    tag: d.id,
+    icon: 'icons/icon-192.png',
+  }));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((abiertas) => {
+    const app = abiertas.find((c) => c.url.startsWith(self.registration.scope));
+    if (!app) return self.clients.openWindow('./#recordatorios');
+    app.postMessage({ ir: 'recordatorios' });
+    return app.focus();
+  }));
 });

@@ -1,5 +1,6 @@
 // Punto de entrada: registra las secciones, arranca el router y el service worker.
-import { iniciarRouter, volverSeccion } from './router.js';
+import { iniciarRouter, volverSeccion, irA } from './router.js';
+import { renovar, sincronizar } from './avisos.js';
 import claude from './vistas/claude.js';
 import mas from './vistas/mas.js';
 import importar from './vistas/importar.js';
@@ -112,6 +113,14 @@ document.addEventListener('dblclick', (e) => { if (!esCampo(e.target)) e.prevent
   }, { passive: true });
   document.addEventListener('touchcancel', () => { ini = null; }, { passive: true });
 }
+
+// ---- Avisos ----
+// Se ponen al día al abrir, al volver a la app y al recuperar la conexión
+renovar();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sincronizar(); });
+window.addEventListener('online', () => sincronizar());
+// Tocar una notificación con la app ya abierta
+navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.ir === 'recordatorios') irA('recordatorios'); });
 
 // ---- Funcionamiento sin conexión ----
 if ('serviceWorker' in navigator) {

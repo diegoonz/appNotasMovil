@@ -1,0 +1,22 @@
+# Se despliega en /opt/avisos. No publica puertos: solo lo alcanza Caddy por la red de n8n.
+services:
+  avisos:
+    build: .
+    restart: unless-stopped          # arranca solo tras un reinicio
+    env_file: .env                   # TOKEN=...  (solo en el servidor, nunca en el repo)
+    volumes:
+      - datos:/datos
+    mem_limit: 150m
+    logging:
+      driver: json-file
+      options: { max-size: "1m", max-file: "3" }
+    networks:
+      - proxy
+
+volumes:
+  datos:
+
+networks:
+  proxy:
+    external: true
+    name: n8n_default

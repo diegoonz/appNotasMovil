@@ -124,6 +124,38 @@ Exporta todo a un `.json` (contraseñas cifradas; **lo demás en claro**). Impor
 falta. Las contraseñas solo se añaden si la copia usa tu misma maestra o, si aquí no hay ninguna, escribiendo
 la maestra de la copia.
 
+## Avisos (notificaciones de la propia app)
+
+Además del Atajo (que lo crea en Recordatorios de Apple), la app puede avisarte ella.
+
+**Activarlos:** instala la app en la pantalla de inicio (iOS 16.4 o posterior) → **Más → Recordatorios →
+Activar avisos** → pega el **código de activación** → permite las notificaciones.
+El código es `avisos.<IP-con-guiones>.sslip.io#<TOKEN>`; el token se ve con
+`ssh ionos "cat /opt/avisos/.env"`. No lo subas al repositorio.
+
+### Cómo está montado
+- `servidor/` (en el VPS, `/opt/avisos`): contenedor `avisos-avisos-1` con Node 24, `web-push` y SQLite
+  (`node:sqlite`). Claves VAPID generadas en el primer arranque y guardadas en el volumen `avisos_datos`.
+- Sin puertos publicados: llega el Caddy de n8n por la red `n8n_default`. En `/opt/n8n/Caddyfile` hay un
+  bloque propio `avisos.….sslip.io` (copia previa: `Caddyfile.bak.antes_avisos.*`).
+- `POST /suscribir`, `POST /programar {id, titulo, cuando}`, `DELETE /programar/:id` con cabecera `X-Token`;
+  `GET /clave` y `GET /salud` abiertos. CORS solo para `https://diegoonz.github.io`.
+- Cada minuto manda lo que toque; si no llega a nadie reintenta hasta 24 h.
+
+### Reiniciar, ver y actualizar
+```
+ssh ionos "cd /opt/avisos && docker compose restart"          # reiniciar solo los avisos
+ssh ionos "cd /opt/avisos && docker compose logs --tail 30"    # ver qué hace
+scp servidor/server.js servidor/package.json servidor/Dockerfile servidor/compose.yml ionos:/opt/avisos/
+ssh ionos "cd /opt/avisos && docker compose up -d --build"     # aplicar cambios
+```
+Arranca solo tras reiniciar el VPS (`restart: unless-stopped`). Si se cambia algo del Caddyfile:
+`ssh ionos "docker exec n8n-caddy-1 caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile"`.
+
+### Pendiente de Diego
+- Activar los avisos en el iPhone y probar uno a 2 minutos.
+- Añadir `/opt/avisos` a las copias del VPS si te interesa (solo guarda avisos pendientes y claves).
+
 ## Crear el Atajo "Crear recordatorio"
 
 Una PWA en iOS **no puede programar avisos**. Por eso, al guardar un recordatorio la app lo guarda aquí

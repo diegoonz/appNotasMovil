@@ -44,6 +44,12 @@
 
 .claves-copia .boton { display: flex; width: 100%; }
 .claves-copia[hidden] { display: none; }
+.avisos-tarjeta { flex: none; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding: 4px calc(16px + var(--sa-right)) 0 calc(16px + var(--sa-left)); }
+.avisos-tarjeta p { margin: 6px 0; color: var(--texto-2); font-size: 14px; }
+.avisos-tarjeta form { display: flex; gap: 8px; width: 100%; align-items: center; }
+.avisos-tarjeta form .campo { flex: 1; min-width: 0; margin: 0; }
+.avisos-tarjeta > .boton { width: 100%; }
+.avisos-enlace { min-height: var(--tactil); padding: 0 6px; color: var(--acento); font-size: 14px; font-weight: 600; }
 .claves-puerta { max-width: 420px; margin: 0 auto; }
 .claves-tarjeta { margin-bottom: 8px; padding: 10px 12px 4px; border-radius: var(--radio); background: var(--panel); box-shadow: var(--sombra); }
 .claves-info { display: flex; flex-direction: column; width: 100%; min-height: var(--tactil); text-align: left; overflow-wrap: anywhere; }

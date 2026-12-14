@@ -3,6 +3,7 @@
 // `enviado` = se mandó al Atajo que lo crea en Recordatorios de Apple (la app no puede comprobar
 // si de verdad se creó; y marcar o borrar aquí NO lo toca allí).
 import { listar, guardar, borrar } from '../db.js';
+import { sincronizar } from '../avisos.js';
 
 const ALMACEN = 'recordatorios';
 const pad = (n) => String(n).padStart(2, '0');
@@ -16,12 +17,15 @@ export const listarTodos = () => listar(ALMACEN);
 export async function crear({ texto, cuando, enviado = false }) {
   const r = { texto, cuando, enviado, hecho: false, creado: Date.now() };
   r.id = await guardar(ALMACEN, r);
+  sincronizar();
   return r;
 }
 
-export const actualizar = (r) => guardar(ALMACEN, r);
-export const quitar = (id) => borrar(ALMACEN, id);
-export const restaurar = (r) => guardar(ALMACEN, r);              // mismo id: lo vuelve a crear
+// Tras cada cambio se igualan los avisos del servidor (sin esperar: no frena la pantalla)
+const yAvisar = (operacion) => operacion.then((x) => { sincronizar(); return x; });
+export const actualizar = (r) => yAvisar(guardar(ALMACEN, r));
+export const quitar = (id) => yAvisar(borrar(ALMACEN, id));
+export const restaurar = (r) => yAvisar(guardar(ALMACEN, r));     // mismo id: lo vuelve a crear
 
 // ---------- Fechas (todo en hora local del iPhone) ----------
 

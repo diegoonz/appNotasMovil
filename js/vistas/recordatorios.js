@@ -7,6 +7,8 @@ import { pulsacionLarga } from '../pulsacion.js';
 import { copiar } from '../notas/editor.js';
 import { lanzarAtajo } from '../atajos.js';
 import { apilar } from '../atras.js';
+import { tarjetaAvisos } from '../recordatorios/tarjeta-avisos.js';
+import { sincronizar } from '../avisos.js';
 import * as datos from '../recordatorios/datos.js';
 
 const GRUPOS = [
@@ -31,7 +33,8 @@ export default {
     fab.type = 'button';
     fab.setAttribute('aria-label', 'Nuevo recordatorio');
     fab.innerHTML = iconos.mas;
-    el.append(cab, zona, fab);
+    const avisos = tarjetaAvisos();
+    el.append(cab, avisos.caja, zona, fab);
 
     let lista = [];
     let verHechos = false;
@@ -280,6 +283,7 @@ export default {
     });
 
     recargar();
-    return { alMostrar: recargar };
+    // Al entrar: por si algo llegó importado o de una copia, o cambió el permiso
+    return { alMostrar: () => { avisos.pintar(); sincronizar(); return recargar(); } };
   },
 };

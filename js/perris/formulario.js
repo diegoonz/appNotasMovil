@@ -103,7 +103,7 @@ export function abrirFormulario(el, o) {
   el.append(fondo);
   pintarSugerencias();
 
-  const quitarAtras = apilar(() => { cerrar(); return true; });
+  const quitarAtras = apilar(() => { cerrar(); return true; }, fondo);
   const cerrar = () => { quitarAtras(); fondo.remove(); };
   cancelar.addEventListener('click', cerrar);
   fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrar(); });

@@ -6,10 +6,12 @@
 //   quitar();                                                  // al cerrarse la pantalla por otro camino
 const pila = [];
 
-export function apilar(fn) {
-  pila.push(fn);
+// `donde` = elemento de la pantalla: si su sección no es la que se ve, «atrás» la ignora.
+export function apilar(fn, donde) {
+  const entrada = { fn, donde };
+  pila.push(entrada);
   return () => {
-    const i = pila.lastIndexOf(fn);
+    const i = pila.indexOf(entrada);
     if (i >= 0) pila.splice(i, 1);
   };
 }
@@ -17,7 +19,9 @@ export function apilar(fn) {
 /** Atrás: prueba de la pantalla más reciente a la más antigua. Devuelve true si alguna lo gestionó. */
 export function atras() {
   for (let i = pila.length - 1; i >= 0; i--) {
-    if (pila[i]() === true) return true;
+    const { fn, donde } = pila[i];
+    if (donde && !donde.closest('.vista.activo')) continue;
+    if (fn() === true) return true;
   }
   return false;
 }

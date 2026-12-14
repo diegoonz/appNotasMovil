@@ -125,7 +125,7 @@ export function abrirEditor(raiz, { nota = null, alCerrar, alCambiar }) {
   // El gesto/botón atrás del sistema cierra el editor: añadimos una entrada al historial
   history.pushState({ notaAbierta: true }, '', location.href);
   window.addEventListener('popstate', terminar);
-  const quitarAtras = apilar(() => { history.back(); return true; });   // gesto de borde = botón atrás
+  const quitarAtras = apilar(() => { history.back(); return true; }, editor);   // gesto de borde = botón atrás
   btnAtras.addEventListener('click', () => history.back());
 
   // ---------- Menú ··· ----------

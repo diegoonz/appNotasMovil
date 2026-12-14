@@ -40,7 +40,7 @@ export function abrirFicha(raiz, ctx, clave, alCerrar) {
     alCerrar?.();
   }
   window.addEventListener('popstate', cerrar);
-  const quitarAtras = apilar(() => { history.back(); return true; });
+  const quitarAtras = apilar(() => { history.back(); return true; }, ficha);
   cab.querySelector('.atras').addEventListener('click', () => history.back());
 
   // ---------- Acciones ----------

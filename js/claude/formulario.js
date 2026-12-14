@@ -67,7 +67,7 @@ export function abrirFormulario(raiz, { item = null, alCerrar }) {
 
   const borr = item ? null : borrador(area, 'claude:nuevo');
 
-  const quitarAtras = apilar(() => { cerrar(); return true; });
+  const quitarAtras = apilar(() => { cerrar(); return true; }, form);
   function cerrar() {
     quitarAtras();
     borr?.soltar();

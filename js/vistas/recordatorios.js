@@ -243,7 +243,7 @@ export default {
         dt.hidden = sel !== 'elegir';
         guardar.disabled = !campo.value.trim();
       }
-      const quitarAtras = apilar(() => { cerrar(); return true; });
+      const quitarAtras = apilar(() => { cerrar(); return true; }, fondo);
       const cerrar = () => { quitarAtras(); fondo.remove(); };
       campo.addEventListener('input', actualizar);
       cancelar.addEventListener('click', cerrar);

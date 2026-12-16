@@ -7,6 +7,9 @@
 - Publicada la `CACHE_VERSION` 33. Hechas las 4 tareas: sección Claude y compartir hacia la app, Importar,
   Contraseñas y Copia, avisos propios (VPS, `/opt/avisos`) y depuración (15 fallos corregidos).
 
+## En curso
+- Sincronización automática iPhone ⇄ portátil: plan en `docs/PLAN_SINCRONIZACION.md` (sin cifrado propio, en el servidor de avisos). Fase 1 por empezar.
+
 ## Probar en el iPhone
 - [ ] Cerrar y abrir la app (dos veces si sigue la versión antigua).
 - [ ] Avisos: Más → Recordatorios → Activar avisos, y un recordatorio a 2 minutos con la app cerrada.

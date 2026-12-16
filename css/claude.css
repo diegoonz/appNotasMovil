@@ -56,3 +56,24 @@
 .estado-caja img { width: 44px; height: 44px; object-fit: cover; border-radius: 10px; }
 .nota-foto { flex: none; align-self: flex-start; margin: 4px 16px; }
 .nota-foto img { display: block; max-width: 160px; max-height: 160px; border-radius: 12px; }
+
+/* Adjuntos que no son fotos: etiqueta con el clip, el nombre y el peso */
+.adjunto-archivo { display: inline-flex; align-items: center; gap: 6px; max-width: 150px; min-height: 36px; padding: 6px 10px; border-radius: 12px; background: var(--acento-suave); color: var(--acento); font-size: 13px; font-weight: 600; }
+.adjunto-archivo svg { flex: none; width: 16px; height: 16px; }
+.adjunto-archivo > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adjunto-archivo small { flex: none; font-size: 11px; font-weight: 500; opacity: 0.75; }
+.compra-mini .adjunto-archivo { max-width: 110px; }
+.compra-mini.archivo .adjunto-archivo { padding: 6px; }
+.compra-mini.archivo .adjunto-archivo > span, .compra-mini.archivo .adjunto-archivo small { display: none; }   /* en la lista de Notas solo el clip */
+.claude-archivo { padding: 14px; }
+.claude-archivo .adjunto-archivo { max-width: 100%; }
+.nota-adjunto { flex: none; padding: 0 16px; }
+.nota-adjunto[hidden] { display: none; }
+.nota-foto .adjunto-archivo { max-width: 240px; }
+
+/* Fila «Foto o archivo» de los formularios (Recordatorios, Perris) */
+.adjunto-fila { display: flex; align-items: center; gap: 10px; min-height: var(--tactil); flex-wrap: wrap; }
+.adjunto-boton { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tactil); padding: 0 14px; border-radius: 14px; background: var(--fondo); color: var(--acento); font-weight: 600; }
+.adjunto-boton svg { width: 20px; height: 20px; }
+.adjunto-vista { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.adjunto-vista img { width: 44px; height: 44px; object-fit: cover; border-radius: 10px; }

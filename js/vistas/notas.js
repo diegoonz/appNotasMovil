@@ -4,6 +4,7 @@ import { iconos } from '../icons.js';
 import * as datos from '../notas/datos.js';
 import { abrirEditor, copiar } from '../notas/editor.js';
 import { imagenDe } from '../imagenes.js';
+import { nodoAdjunto } from '../adjuntos.js';
 
 /** Toque corto = `toque`; mantener pulsado = `largo`. Un movimiento (scroll) cancela la pulsación. */
 function pulsacion(boton, { toque, largo }) {
@@ -94,10 +95,10 @@ export default {
       f.className = 'nota-fecha';
       f.textContent = datos.fechaCorta(n.editada);
       b.append(cont);
-      if (n.imagen) {
+      if (n.imagen || n.archivo) {
         const mini = document.createElement('span');
-        mini.className = 'compra-mini';
-        mini.append(imagenDe(n.imagen));
+        mini.className = n.imagen ? 'compra-mini' : 'compra-mini archivo';
+        mini.append(n.imagen ? imagenDe(n.imagen) : nodoAdjunto(n));
         b.append(mini);
       }
       b.append(f);

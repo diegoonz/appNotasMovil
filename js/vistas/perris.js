@@ -163,8 +163,8 @@ export default {
     // ---------- Apuntar una deuda nueva ----------
     fab.addEventListener('click', () => ctx.formulario({
       titulo: 'Apuntar deuda', mostrarTipo: true, tipo: modo, boton: 'Guardar',
-      alGuardar: async ({ persona, centimos, concepto, tipo }) => {
-        await datos.crear({ persona, concepto, centimos, tipo });
+      alGuardar: async ({ persona, centimos, concepto, tipo, adjunto }) => {
+        await datos.crear({ persona, concepto, centimos, tipo, adjunto });
         modo = tipo;                                                // se ve en la lista donde ha quedado
         await recargar();
       },

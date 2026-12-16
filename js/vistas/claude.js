@@ -5,6 +5,7 @@ import { pulsacionLarga } from '../pulsacion.js';
 import { copiar } from '../notas/editor.js';
 import { crear as crearNota, fechaCorta } from '../notas/datos.js';
 import { imagenDe, verImagen, aPng } from '../imagenes.js';
+import { abrirArchivo, nodoAdjunto } from '../adjuntos.js';
 import { pegarYGuardar } from '../compartir.js';
 import { abrirFormulario } from '../claude/formulario.js';
 import * as datos from '../claude/datos.js';
@@ -70,12 +71,13 @@ export default {
     function abrir(i) {
       if (i.url) window.open(i.url, '_blank', 'noopener');
       else if (i.imagen) verImagen(i.imagen);
+      else if (i.archivo) abrirArchivo(i);
       else editar(i);
     }
 
     async function pasarANotas(i) {
       const texto = [i.texto, i.url && !i.texto.includes(i.url) ? i.url : ''].filter(Boolean).join('\n');
-      await crearNota(texto || 'Foto', i.imagen);
+      await crearNota(texto || i.archivoNombre || 'Foto', i.imagen ? { imagen: i.imagen } : i.archivo ? { archivo: i.archivo, archivoNombre: i.archivoNombre } : null);
       toast('Copiado a Notas');
     }
 
@@ -86,9 +88,9 @@ export default {
     }
 
     function opciones(i) {
-      hoja(i.texto.slice(0, 80) || 'Foto', [
+      hoja(i.texto.slice(0, 80) || i.archivoNombre || 'Foto', [
         { texto: 'Abrir', fn: () => abrir(i) },
-        { texto: 'Copiar', fn: () => (i.url ? copiar(i.url) : i.imagen ? copiarImagen(i.imagen) : copiar(i.texto)) },
+        { texto: 'Copiar', fn: () => (i.url ? copiar(i.url) : i.imagen ? copiarImagen(i.imagen) : i.archivo ? abrirArchivo(i) : copiar(i.texto)) },
         { texto: 'Pasar a Notas', fn: () => pasarANotas(i) },
         { texto: 'Editar', fn: () => editar(i) },
         { texto: i.fijado ? 'Desfijar' : 'Fijar', fn: async () => { i.fijado = !i.fijado; await datos.actualizar(i); recargar(); } },
@@ -107,6 +109,11 @@ export default {
         const marco = document.createElement('div');
         marco.className = 'claude-media';
         marco.append(imagenDe(i.imagen));
+        art.append(marco);
+      } else if (i.archivo) {
+        const marco = document.createElement('div');
+        marco.className = 'claude-archivo';
+        marco.append(nodoAdjunto(i));
         art.append(marco);
       } else if (yt) {
         const marco = document.createElement('div');

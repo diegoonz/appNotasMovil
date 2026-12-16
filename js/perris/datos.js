@@ -4,13 +4,15 @@
 // El dinero se guarda SIEMPRE en céntimos enteros (nunca decimales: 0,1 + 0,2 sería 0,30000000000000004).
 // No hay tabla de personas: se agrupan al vuelo por su nombre normalizado.
 import { listar, guardar, borrar } from '../db.js';
+import { aplicar } from '../adjuntos.js';
 
 const ALMACEN = 'perris';
 
 export const listarMovimientos = () => listar(ALMACEN);
 
-export async function crear(m) {
+export async function crear({ adjunto = null, ...m }) {
   const mov = { concepto: '', ...m, fecha: m.fecha ?? Date.now() };
+  aplicar(mov, adjunto);
   mov.id = await guardar(ALMACEN, mov);
   return mov;
 }

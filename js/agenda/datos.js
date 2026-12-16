@@ -1,5 +1,6 @@
 // Acceso a los datos de la Agenda. Cada línea apuntada es un registro con su propio tick.
 import { listarPor, listarRango, guardar, borrar } from '../db.js';
+import { aplicar } from '../adjuntos.js';
 
 const ALMACEN = 'agenda';
 let contador = 0;
@@ -17,10 +18,13 @@ export async function itemsDia(fecha) {
 }
 
 /** Cada línea del texto pasa a ser un apunte. La hora (opcional) va al primero. */
-export async function anadir(fecha, texto, hora = null) {
+export async function anadir(fecha, texto, hora = null, adjunto = null) {
   const lineas = dividir(texto);
+  if (!lineas.length && adjunto) lineas.push(adjunto.archivoNombre || 'Foto');   // solo adjunto: el apunte lleva su nombre
   for (const [i, linea] of lineas.entries()) {
-    await guardar(ALMACEN, { fecha, texto: linea, hora: i === 0 ? hora : null, hecho: false, orden: nuevoOrden() });
+    const r = { fecha, texto: linea, hora: i === 0 ? hora : null, hecho: false, orden: nuevoOrden() };
+    if (i === 0) aplicar(r, adjunto);
+    await guardar(ALMACEN, r);
   }
   return lineas.length;
 }

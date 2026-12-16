@@ -1,6 +1,7 @@
 // Acceso a los datos de la lista de la compra. Cada artículo es un registro:
-//   { id, texto, hecho:bool, creado:timestamp, hechoEn:timestamp|null, imagen?:Blob }
+//   { id, texto, hecho:bool, creado:timestamp, hechoEn:timestamp|null, imagen?:Blob, archivo?:Blob, archivoNombre?:string }
 import { listar, guardar, borrar } from '../db.js';
+import { aplicar } from '../adjuntos.js';
 
 const ALMACEN = 'compras';
 
@@ -15,9 +16,9 @@ export async function listarTodo() {
 /** Un artículo por línea; las líneas en blanco se ignoran. */
 export const dividir = (texto) => texto.split(/\r?\n/).map((l) => l.trim().replace(/\s+/g, ' ')).filter(Boolean);
 
-export async function crear(texto, imagen = null) {
+export async function crear(texto, adjunto = null) {
   const c = { texto, hecho: false, creado: Date.now(), hechoEn: null };
-  if (imagen) c.imagen = imagen;
+  aplicar(c, adjunto);
   c.id = await guardar(ALMACEN, c);
   return c;
 }

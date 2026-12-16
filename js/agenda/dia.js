@@ -4,12 +4,14 @@ import { toast, hoja } from '../ui.js';
 import { sumar, relativa, nombreDia, diaMes } from '../fechas.js';
 import * as datos from './datos.js';
 import { borrador } from '../borradores.js';
+import { aplicar, tieneAdjunto, nodoAdjunto, botonAdjunto, controlAdjunto } from '../adjuntos.js';
 
 export async function pintarDia(el, { fecha, ir, volver }) {
   const rel = relativa(fecha);
   let editando = null;      // apunte que se está editando (o null)
   let hora = null;          // hora opcional del próximo apunte
-  let previo = { texto: '', hora: null };   // lo que había a medias antes de editar
+  let adj = null;           // foto o archivo del próximo apunte (o el que sustituirá al del apunte en edición)
+  let previo = { texto: '', hora: null, adj: null };   // lo que había a medias antes de editar
 
   // ---------- Cabecera ----------
   const cab = document.createElement('header');
@@ -77,6 +79,8 @@ export async function pintarDia(el, { fecha, ir, volver }) {
     }
     cuerpo.addEventListener('click', () => opciones(it));
     b.append(tick, cuerpo);
+    const mini = botonAdjunto(it, 'compra-mini');
+    if (mini) b.append(mini);
     return b;
   }
 
@@ -84,6 +88,7 @@ export async function pintarDia(el, { fecha, ir, volver }) {
     const manana = sumar(fecha, 1);
     hoja(it.texto, [
       { texto: 'Editar', fn: () => empezarEdicion(it) },
+      ...(tieneAdjunto(it) ? [{ texto: 'Quitar adjunto', fn: async () => { aplicar(it, null); await datos.actualizar(it); recargar({ abajo: false }); } }] : []),
       { texto: 'Pasar al día siguiente', fn: async () => { if (editando?.id === it.id) terminarEdicion(); await datos.mover(it, manana); toast(`Pasado al ${nombreDia(manana).toLowerCase()}`); recargar({ abajo: false }); } },
       { texto: 'Borrar', peligro: true, fn: async () => {
         if (editando?.id === it.id) terminarEdicion();
@@ -103,17 +108,20 @@ export async function pintarDia(el, { fecha, ir, volver }) {
   caja.className = 'chat-caja';
   caja.innerHTML = `
     <label class="reloj" aria-label="Añadir hora">${iconos.reloj}<input type="time"></label>
+    <button class="adjuntar" type="button" aria-label="Adjuntar foto o archivo">${iconos.clip}</button>
     <textarea rows="1" enterkeyhint="enter" autocapitalize="sentences" aria-label="Apunta algo"></textarea>
     <button class="enviar" type="submit" aria-label="Guardar" disabled>${iconos.enviar}</button>`;
   const texto = caja.querySelector('textarea');
   texto.placeholder = 'Apunta algo…';
   const entradaHora = caja.querySelector('input[type=time]');
   const enviar = caja.querySelector('.enviar');
+  controlAdjunto({ boton: caja.querySelector('.adjuntar'), area: texto, alCambiar: (a) => { adj = a; pintarBarra(); ajustar(); } });
 
   function pintarBarra() {
     barra.replaceChildren();
-    barra.hidden = !hora && !editando;
+    barra.hidden = !hora && !editando && !adj;
     if (editando) barra.append(etiqueta('Editando apunte'));
+    if (adj) barra.append(nodoAdjunto(adj), etiqueta(adj.imagen ? 'Foto' : 'Archivo', () => { adj = null; pintarBarra(); ajustar(); }));
     if (hora) barra.append(etiqueta(`Hora ${hora}`, () => { hora = null; entradaHora.value = ''; pintarBarra(); }));
     if (editando) {
       const c = document.createElement('button');
@@ -132,7 +140,7 @@ export async function pintarDia(el, { fecha, ir, volver }) {
       s.append(' ');
       const x = document.createElement('button');
       x.type = 'button';
-      x.setAttribute('aria-label', 'Quitar hora');
+      x.setAttribute('aria-label', 'Quitar');
       x.innerHTML = iconos.cerrar;
       x.addEventListener('click', quitar);
       s.append(x);
@@ -142,11 +150,12 @@ export async function pintarDia(el, { fecha, ir, volver }) {
   function ajustar() {
     texto.style.height = 'auto';
     texto.style.height = Math.min(texto.scrollHeight, 132) + 'px';
-    enviar.disabled = texto.value.trim() === '';
+    enviar.disabled = texto.value.trim() === '' && !adj;
   }
   function empezarEdicion(it) {
-    if (!editando) previo = { texto: texto.value, hora };
+    if (!editando) previo = { texto: texto.value, hora, adj };
     editando = it;
+    adj = null;
     hora = it.hora;
     entradaHora.value = it.hora ?? '';
     texto.value = it.texto;
@@ -159,7 +168,8 @@ export async function pintarDia(el, { fecha, ir, volver }) {
     hora = previo.hora;
     entradaHora.value = hora ?? '';
     texto.value = previo.texto;
-    previo = { texto: '', hora: null };
+    adj = previo.adj;
+    previo = { texto: '', hora: null, adj: null };
     pintarBarra();
     ajustar();
   }
@@ -172,23 +182,26 @@ export async function pintarDia(el, { fecha, ir, volver }) {
   caja.addEventListener('submit', async (e) => {
     e.preventDefault();
     const t = texto.value.trim();
-    if (!t) return;
+    const adjunta = adj;
+    if (!t && !adjunta) return;
     // Se vacía la caja ANTES del primer await: un segundo toque rápido ya no encuentra texto (sin duplicados)
     texto.value = '';
+    adj = null;
     ajustar();
     if (!editando) borr.borrar();
     if (editando) {
       const [primera, ...resto] = datos.dividir(t);
-      if (primera) {
-        editando.texto = primera;
+      if (primera || adjunta) {
+        if (primera) editando.texto = primera;
         editando.hora = hora;
+        if (adjunta) aplicar(editando, adjunta);
         await datos.actualizar(editando);
         if (resto.length) await datos.anadir(fecha, resto.join('\n'));
       }
       terminarEdicion();
       await recargar({ abajo: false });
     } else {
-      await datos.anadir(fecha, t, hora);
+      await datos.anadir(fecha, t, hora, adjunta);
       hora = null;
       entradaHora.value = '';
       texto.value = '';

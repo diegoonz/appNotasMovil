@@ -9,6 +9,7 @@ import { lanzarAtajo } from '../atajos.js';
 import { apilar } from '../atras.js';
 import { tarjetaAvisos } from '../recordatorios/tarjeta-avisos.js';
 import { sincronizar } from '../avisos.js';
+import { filaAdjunto, aplicar, botonAdjunto } from '../adjuntos.js';
 import * as datos from '../recordatorios/datos.js';
 
 const GRUPOS = [
@@ -100,8 +101,10 @@ export default {
       }
       cuerpo.append(t, c);
       cuerpo.addEventListener('click', () => formulario(r));
+      const adj = botonAdjunto(r, 'compra-mini');
       pulsacionLarga(cuerpo, () => opciones(r));
       li.append(tick, cuerpo);
+      if (adj) li.append(adj);
       return li;
     }
 
@@ -234,7 +237,8 @@ export default {
       guardar.textContent = 'Guardar';
       acciones.append(cancelar, guardar);
 
-      panel.append(titulo, campo, opciones, dt, acciones);
+      const adjunto = filaAdjunto({ inicial: r, area: campo });
+      panel.append(titulo, campo, adjunto.el, opciones, dt, acciones);
       fondo.append(panel);
       el.append(fondo);
 
@@ -263,12 +267,13 @@ export default {
           const cambiado = texto !== r.texto || cuando !== r.cuando;
           const estabaEnviado = r.enviado;
           r.texto = texto; r.cuando = cuando;
+          if (adjunto.valor() !== undefined) aplicar(r, adjunto.valor());   // el adjunto no cuenta como cambio para Apple
           if (cambiado) r.enviado = false;                          // el de Apple ya no coincide
           await datos.actualizar(r);
           await recargar();
           if (cambiado && estabaEnviado) toast('Cambiado aquí. Usa «Reenviar» para crearlo otra vez en Recordatorios de Apple');
         } else {
-          const nuevo = await datos.crear({ texto, cuando });
+          const nuevo = await datos.crear({ texto, cuando, adjunto: adjunto.valor() });
           await recargar();
           await enviarAApple(nuevo);
         }

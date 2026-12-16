@@ -3,11 +3,12 @@ import { iconos } from '../icons.js';
 import { toast } from '../ui.js';
 import { apilar } from '../atras.js';
 import { borrador } from '../borradores.js';
-import { reducir, imagenDe } from '../imagenes.js';
+import { aplicar, tieneAdjunto, nodoAdjunto, controlAdjunto } from '../adjuntos.js';
 import * as datos from './datos.js';
 
 export function abrirFormulario(raiz, { item = null, alCerrar }) {
-  let imagen = item?.imagen ?? null;
+  let adjunto = item && tieneAdjunto(item) ? { imagen: item.imagen, archivo: item.archivo, archivoNombre: item.archivoNombre } : null;
+  if (adjunto) for (const k of Object.keys(adjunto)) if (adjunto[k] === undefined) delete adjunto[k];
   let guardando = false;
 
   const form = document.createElement('form');
@@ -33,12 +34,8 @@ export function abrirFormulario(raiz, { item = null, alCerrar }) {
   pie.className = 'claude-pie';
   const boton = document.createElement('button');
   boton.type = 'button';
-  boton.innerHTML = `${iconos.clip}<span>Foto</span>`;
-  const archivo = document.createElement('input');
-  archivo.type = 'file';
-  archivo.accept = 'image/*';
-  archivo.hidden = true;
-  pie.append(boton, archivo);
+  boton.innerHTML = `${iconos.clip}<span>Foto o archivo</span>`;
+  pie.append(boton);
 
   form.append(cab, area, previa, pie);
   raiz.append(form);
@@ -46,24 +43,18 @@ export function abrirFormulario(raiz, { item = null, alCerrar }) {
 
   function pintarPrevia() {
     previa.replaceChildren();
-    previa.hidden = !imagen;
-    if (!imagen) return;
+    previa.hidden = !adjunto;
+    if (!adjunto) return;
     const quitar = document.createElement('button');
     quitar.type = 'button';
     quitar.className = 'barra-cancelar';
-    quitar.textContent = 'Quitar foto';
-    quitar.addEventListener('click', () => { imagen = null; pintarPrevia(); });
-    previa.append(imagenDe(imagen), quitar);
+    quitar.textContent = 'Quitar adjunto';
+    quitar.addEventListener('click', () => { adjunto = null; pintarPrevia(); });
+    previa.append(nodoAdjunto(adjunto), quitar);
   }
   pintarPrevia();
 
-  boton.addEventListener('click', () => archivo.click());
-  archivo.addEventListener('change', async () => {
-    const f = archivo.files[0];
-    archivo.value = '';
-    if (!f) return;
-    try { imagen = await reducir(f); pintarPrevia(); } catch (e) { console.warn(e); toast('No se pudo leer la foto'); }
-  });
+  controlAdjunto({ boton, area, alCambiar: (a) => { adjunto = a; pintarPrevia(); } });
 
   const borr = item ? null : borrador(area, 'claude:nuevo');
 
@@ -80,17 +71,16 @@ export function abrirFormulario(raiz, { item = null, alCerrar }) {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (guardando) return;
-    if (!area.value.trim() && !imagen) { toast('Escribe algo o añade una foto'); return; }
+    if (!area.value.trim() && !adjunto) { toast('Escribe algo o añade una foto o archivo'); return; }
     guardando = true;
     try {
       if (item) {
-        const nuevo = { ...item, texto: area.value, imagen };
-        if (!imagen) delete nuevo.imagen;
+        const nuevo = aplicar({ ...item, texto: area.value }, adjunto);
         // La url se vuelve a sacar del texto; solo se conserva si nunca estuvo escrita en él
         if (datos.extraerUrl(item.texto)) delete nuevo.url;
         await datos.actualizar(nuevo);
       } else {
-        await datos.crear({ texto: area.value, imagen });
+        await datos.crear({ texto: area.value, adjunto });
         borr.borrar();
       }
       cerrar();

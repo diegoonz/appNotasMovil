@@ -1,7 +1,8 @@
 // Datos de la sección Claude: enlaces, ideas e imágenes de cosas de IA. Almacén `ia`.
-//   { id, tipo:'enlace'|'idea'|'imagen', texto, url?, imagen?:Blob, etiquetas:[], creado, fijado }
+//   { id, tipo:'enlace'|'idea'|'imagen'|'archivo', texto, url?, imagen?:Blob, archivo?:Blob, archivoNombre?:string, etiquetas:[], creado, fijado }
 import { listar, guardar, borrar } from '../db.js';
 import { normalizar } from '../notas/datos.js';
+import { aplicar } from '../adjuntos.js';
 
 const ALMACEN = 'ia';
 
@@ -39,13 +40,13 @@ function completar(item) {
   item.texto = (item.texto ?? '').trim();
   const url = extraerUrl(item.texto) ?? (item.url ? urlSegura(item.url) : null);
   if (url) item.url = url; else delete item.url;
-  item.tipo = item.imagen ? 'imagen' : url ? 'enlace' : 'idea';
+  item.tipo = item.imagen ? 'imagen' : item.archivo ? 'archivo' : url ? 'enlace' : 'idea';
   item.etiquetas = etiquetasDe(item.texto);
   return item;
 }
 
-export async function crear({ texto = '', url, imagen } = {}) {
-  const item = completar({ texto, url, ...(imagen ? { imagen } : {}), creado: Date.now(), fijado: false });
+export async function crear({ texto = '', url, imagen, adjunto } = {}) {
+  const item = completar(aplicar({ texto, url, creado: Date.now(), fijado: false }, adjunto ?? imagen));
   item.id = await guardar(ALMACEN, item);
   return item;
 }

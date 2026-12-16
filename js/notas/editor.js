@@ -3,7 +3,7 @@
 import { iconos } from '../icons.js';
 import { hoja, toast } from '../ui.js';
 import { apilar } from '../atras.js';
-import { imagenDe, verImagen } from '../imagenes.js';
+import { aplicar, tieneAdjunto, botonAdjunto, controlAdjunto } from '../adjuntos.js';
 import * as datos from './datos.js';
 
 const ESPERA_GUARDADO = 500;   // ms sin teclear antes de guardar
@@ -46,8 +46,9 @@ export function abrirEditor(raiz, { nota = null, alCerrar, alCambiar }) {
   cab.innerHTML = `
     <button class="atras" type="button" aria-label="Atrás">${iconos.izquierda}<span>Atrás</span></button>
     <span class="nota-relleno"></span>
+    <button class="icono-btn" type="button" aria-label="Adjuntar foto o archivo">${iconos.clip}</button>
     <button class="icono-btn" type="button" aria-label="Más opciones">${iconos.puntos}</button>`;
-  const [btnAtras, btnMenu] = cab.querySelectorAll('button');
+  const [btnAtras, btnClip, btnMenu] = cab.querySelectorAll('button');
 
   const estado = document.createElement('p');
   estado.className = 'nota-estado';
@@ -61,21 +62,34 @@ export function abrirEditor(raiz, { nota = null, alCerrar, alCambiar }) {
   area.placeholder = 'Empieza a escribir…';
   area.value = guardado;                // .value: el texto nunca se interpreta como HTML
 
-  editor.append(cab, estado);
-  if (nota?.imagen) {
-    const foto = document.createElement('button');
-    foto.type = 'button';
-    foto.className = 'nota-foto';
-    foto.setAttribute('aria-label', 'Ver foto');
-    foto.append(imagenDe(nota.imagen));
-    foto.addEventListener('click', () => verImagen(nota.imagen));
-    editor.append(foto);
+  const zonaAdjunto = document.createElement('div');
+  zonaAdjunto.className = 'nota-adjunto';
+  function pintarAdjunto() {
+    const b = actual && botonAdjunto(actual, 'nota-foto');
+    zonaAdjunto.replaceChildren(...(b ? [b] : []));
+    zonaAdjunto.hidden = !b;
   }
-  editor.append(area);
+  editor.append(cab, estado, zonaAdjunto, area);
   raiz.append(editor);
   document.body.classList.add('editando-nota');
 
   const mostrar = (t) => { estado.textContent = t; };
+  pintarAdjunto();
+
+  // ---------- Adjuntar (clip o pegar una foto/archivo en el texto) ----------
+  controlAdjunto({
+    boton: btnClip, area,
+    alCambiar: (adj) => {
+      if (!adj) return;
+      cola = cola.then(async () => {
+        if (borrada) return;
+        if (actual) { aplicar(actual, adj); actual.editada = Date.now(); await datos.guardarNota(actual); }   // el texto lo guarda guardarAhora
+        else { const t = area.value; actual = await datos.crear(t, adj); guardado = t; }
+        pintarAdjunto();
+        mostrar('Guardado');
+      }).catch((e) => { console.error('No se pudo adjuntar', e); mostrar('Error al guardar'); });
+    },
+  });
 
   // ---------- Guardado ----------
   function guardarAhora() {
@@ -118,7 +132,7 @@ export function abrirEditor(raiz, { nota = null, alCerrar, alCambiar }) {
     await guardarAhora();
     await cola;
     datos.soltarRescate();
-    if (!borrada && actual && vacia && !actual.imagen) await datos.quitar(actual.id);   // sin notas en blanco
+    if (!borrada && actual && vacia && !tieneAdjunto(actual)) await datos.quitar(actual.id);   // sin notas en blanco
     alCerrar?.();
   }
 
@@ -154,6 +168,9 @@ export function abrirEditor(raiz, { nota = null, alCerrar, alCambiar }) {
         },
       });
       opciones.push({ texto: 'Copiar todo', fn: () => copiar(area.value) });
+    }
+    if (actual && tieneAdjunto(actual)) {
+      opciones.push({ texto: 'Quitar adjunto', fn: async () => { await cola; aplicar(actual, null); await datos.guardarNota(actual); pintarAdjunto(); } });
     }
     opciones.push({ texto: 'Borrar', peligro: true, fn: borrarNota });
     hoja(datos.titulo(area.value) || 'Nota nueva', opciones);

@@ -3,6 +3,7 @@
 // pantalla (no pegada al body) para que el teclado de iOS no la tape.
 import { apilar } from '../atras.js';
 import { limpiarNombre, clavePersona, parseCentimos } from './datos.js';
+import { filaAdjunto } from '../adjuntos.js';
 
 /**
  * @param {HTMLElement} el   pantalla donde se monta
@@ -13,7 +14,8 @@ import { limpiarNombre, clavePersona, parseCentimos } from './datos.js';
  *   mostrarTipo, tipo     selector "Me debe / Le debo" y su valor inicial
  *   cantidad, concepto    valores iniciales (cantidad como texto, p. ej. "23,50")
  *   validar(centimos)     devuelve un texto de error o null
- *   alGuardar({persona, centimos, concepto, tipo})
+ *   adjunto               movimiento que se edita (para mostrar su foto o archivo)
+ *   alGuardar({persona, centimos, concepto, tipo, adjunto})   adjunto: undefined = sin cambios, null = quitarlo
  */
 export function abrirFormulario(el, o) {
   let tipo = o.tipo ?? 'me-deben';
@@ -96,7 +98,8 @@ export function abrirFormulario(el, o) {
   acciones.append(cancelar, guardar);
 
   if (!o.personaFija) panel.append(persona.c, sugerencias);
-  panel.append(cantidad.c, concepto.c);
+  const adjunto = filaAdjunto({ inicial: o.adjunto ?? null, area: concepto.input });
+  panel.append(cantidad.c, concepto.c, adjunto.el);
   if (o.mostrarTipo) panel.append(tipos);
   panel.append(acciones);
   fondo.append(panel);
@@ -121,7 +124,7 @@ export function abrirFormulario(el, o) {
     if (!ok) { (!nombre ? persona : cantidad).input.focus(); return; }
     guardar.disabled = true;                                       // evita el doble toque
     cerrar();
-    await o.alGuardar({ persona: nombre, centimos: r.centimos, concepto: limpiarNombre(concepto.input.value), tipo });
+    await o.alGuardar({ persona: nombre, centimos: r.centimos, concepto: limpiarNombre(concepto.input.value), tipo, adjunto: adjunto.valor() });
   });
 
   // El teclado se abre dentro del toque que abrió la hoja (síncrono)

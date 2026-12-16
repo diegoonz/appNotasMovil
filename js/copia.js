@@ -28,8 +28,10 @@ function descodificar(registro) {
   for (const [k, v] of Object.entries(registro)) {
     if (v && typeof v === 'object' && typeof v.$bytes === 'string') salida[k] = deBase64(v.$bytes);
     else if (v && typeof v === 'object' && typeof v.$blob === 'string') {
-      // Solo imágenes: un archivo manipulado no puede colar otro tipo de contenido
-      salida[k] = new Blob([deBase64(v.b64)], { type: v.$blob.startsWith('image/') ? v.$blob : 'image/jpeg' });
+      // `imagen` solo admite imágenes; `archivo` (adjunto cualquiera) solo se abre al compartirlo o descargarlo,
+      // nunca se pinta en la página, y su tipo se limita a un texto simple
+      if (k === 'archivo') salida[k] = new Blob([deBase64(v.b64)], { type: /^[\w.+-]+\/[\w.+-]+$/.test(v.$blob) ? v.$blob : 'application/octet-stream' });
+      else salida[k] = new Blob([deBase64(v.b64)], { type: v.$blob.startsWith('image/') ? v.$blob : 'image/jpeg' });
     } else salida[k] = v;
   }
   if (salida.url !== undefined) {

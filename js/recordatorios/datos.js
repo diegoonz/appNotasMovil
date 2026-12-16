@@ -4,6 +4,7 @@
 // si de verdad se creó; y marcar o borrar aquí NO lo toca allí).
 import { listar, guardar, borrar } from '../db.js';
 import { sincronizar } from '../avisos.js';
+import { aplicar } from '../adjuntos.js';
 
 const ALMACEN = 'recordatorios';
 const pad = (n) => String(n).padStart(2, '0');
@@ -14,8 +15,9 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
 
 export const listarTodos = () => listar(ALMACEN);
 
-export async function crear({ texto, cuando, enviado = false }) {
+export async function crear({ texto, cuando, enviado = false, adjunto = null }) {
   const r = { texto, cuando, enviado, hecho: false, creado: Date.now() };
+  aplicar(r, adjunto);
   r.id = await guardar(ALMACEN, r);
   sincronizar();
   return r;

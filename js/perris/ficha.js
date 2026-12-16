@@ -6,6 +6,7 @@ import { pulsacionLarga } from '../pulsacion.js';
 import { copiar } from '../notas/editor.js';
 import { fechaCorta } from '../notas/datos.js';
 import { apilar } from '../atras.js';
+import { aplicar, botonAdjunto } from '../adjuntos.js';
 import * as datos from './datos.js';
 
 /**
@@ -51,8 +52,8 @@ export function abrirFicha(raiz, ctx, clave, alCerrar) {
     ctx.formulario({
       titulo: `Añadir deuda · ${p.nombre}`, nombre: p.nombre, personaFija: true,
       mostrarTipo: true, tipo: p.saldo < 0 ? 'debo' : 'me-deben', boton: 'Añadir',
-      alGuardar: async ({ centimos, concepto, tipo }) => {
-        await datos.crear({ persona: p.nombre, concepto, centimos, tipo });
+      alGuardar: async ({ centimos, concepto, tipo, adjunto }) => {
+        await datos.crear({ persona: p.nombre, concepto, centimos, tipo, adjunto });
         await ctx.recargar();
       },
     });
@@ -67,8 +68,8 @@ export function abrirFicha(raiz, ctx, clave, alCerrar) {
       titulo: sentido === 'me-pagan' ? `${p.nombre} te paga` : `Pagas a ${p.nombre}`,
       nombre: p.nombre, personaFija: true, cantidad: datos.aTexto(pendiente), boton: 'Registrar pago',
       validar: (c) => (c > pendiente ? `Solo quedan ${datos.eur(pendiente)} pendientes` : null),
-      alGuardar: async ({ centimos, concepto }) => {
-        const m = await datos.crear({ persona: p.nombre, concepto, centimos, tipo: 'pago', sentido });
+      alGuardar: async ({ centimos, concepto, adjunto }) => {
+        const m = await datos.crear({ persona: p.nombre, concepto, centimos, tipo: 'pago', sentido, adjunto });
         await ctx.recargar();
         toast('Pago registrado', { texto: 'Deshacer', fn: async () => { await datos.quitar(m.id); await ctx.recargar(); } });
       },
@@ -113,9 +114,10 @@ export function abrirFicha(raiz, ctx, clave, alCerrar) {
     ctx.formulario({
       validar, personaFija: m.tipo === 'pago',
       titulo: m.tipo === 'pago' ? 'Editar pago' : 'Editar movimiento', nombre: m.persona, nombres: ctx.nombres(),
-      mostrarTipo: m.tipo !== 'pago', tipo: m.tipo, cantidad: datos.aTexto(m.centimos), concepto: m.concepto, boton: 'Guardar',
-      alGuardar: async ({ persona: nombre, centimos, concepto, tipo }) => {
+      mostrarTipo: m.tipo !== 'pago', tipo: m.tipo, cantidad: datos.aTexto(m.centimos), concepto: m.concepto, adjunto: m, boton: 'Guardar',
+      alGuardar: async ({ persona: nombre, centimos, concepto, tipo, adjunto }) => {
         m.persona = nombre; m.centimos = centimos; m.concepto = concepto;
+        if (adjunto !== undefined) aplicar(m, adjunto);
         if (m.tipo !== 'pago') m.tipo = tipo;
         await datos.actualizar(m);
         await ctx.recargar();
@@ -161,7 +163,8 @@ export function abrirFicha(raiz, ctx, clave, alCerrar) {
     const cant = document.createElement('span');
     cant.className = 'perris-mov-cantidad';
     cant.textContent = datos.eur(m.centimos);
-    li.append(izq, cant);
+    const adj = botonAdjunto(m, 'compra-mini');
+    li.append(izq, ...(adj ? [adj] : []), cant);
     pulsacionLarga(li, () => opciones(m));
     return li;
   }

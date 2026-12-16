@@ -130,6 +130,13 @@ window.addEventListener('online', () => sincronizar());
 navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.ir === 'recordatorios') irA('recordatorios'); });
 
 // ---- Funcionamiento sin conexión ----
+// Recarga por versión nueva, pero sin sacarte del editor: si estás escribiendo, espera a que dejes la app
+function recargarCuandoNoEscribas() {
+  const escribiendo = () => document.activeElement?.matches?.('input, textarea, [contenteditable]');
+  if (!escribiendo()) return location.reload();
+  document.addEventListener('visibilitychange', () => { if (document.hidden) location.reload(); });
+}
+
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js').then((registro) => {
@@ -143,6 +150,6 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!habiaControlador || recargado) return;
     recargado = true;
-    location.reload();
+    recargarCuandoNoEscribas();
   });
 }

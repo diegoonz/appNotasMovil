@@ -24,9 +24,44 @@ const VERSION = 5;
 //   v5: claves y claves_meta (contraseñas cifradas, ver claves/datos.js)
 let conexion;
 
+// Antes de subir la versión de la BD se copia todo a otra BD («appNotasMovil_respaldo»), por si una
+// migración sale mal. Solo guarda la última copia. Las migraciones solo añaden almacenes, pero así
+// hay red de seguridad. Si algo falla aquí, no se bloquea la apertura de la app.
+const NOMBRE_RESPALDO = 'appNotasMovil_respaldo';
+
+function pedir(peticion) {
+  return new Promise((ok, mal) => { peticion.onsuccess = () => ok(peticion.result); peticion.onerror = () => mal(peticion.error); });
+}
+
+async function respaldarAntesDeMigrar() {
+  try {
+    if (!indexedDB.databases) return;
+    const actual = (await indexedDB.databases()).find((d) => d.name === NOMBRE);
+    if (!actual || !actual.version || actual.version >= VERSION) return;
+    const origen = await pedir(indexedDB.open(NOMBRE));            // sin versión: no migra
+    try {
+      const nombres = [...origen.objectStoreNames];
+      const datos = {};
+      for (const n of nombres) datos[n] = await pedir(origen.transaction(n).objectStore(n).getAll());
+      await pedir(indexedDB.deleteDatabase(NOMBRE_RESPALDO));
+      const copia = await new Promise((ok, mal) => {
+        const p = indexedDB.open(NOMBRE_RESPALDO, 1);
+        p.onupgradeneeded = () => { for (const n of nombres) p.result.createObjectStore(n, { keyPath: 'id' }); };
+        p.onsuccess = () => ok(p.result); p.onerror = () => mal(p.error);
+      });
+      try {
+        const t = copia.transaction(nombres, 'readwrite');
+        for (const n of nombres) for (const r of datos[n]) t.objectStore(n).put(r);
+        await new Promise((ok, mal) => { t.oncomplete = ok; t.onerror = () => mal(t.error); t.onabort = () => mal(t.error); });
+        localStorage.setItem('respaldo_migracion', `v${actual.version} · ${new Date().toISOString()}`);
+      } finally { copia.close(); }
+    } finally { origen.close(); }
+  } catch (err) { console.warn('No se pudo hacer el respaldo previo a la migración:', err); }
+}
+
 export function abrir() {
   if (conexion) return conexion;
-  conexion = new Promise((resolver, rechazar) => {
+  conexion = respaldarAntesDeMigrar().then(() => new Promise((resolver, rechazar) => {
     const peticion = indexedDB.open(NOMBRE, VERSION);
     peticion.onupgradeneeded = (evento) => {
       const db = peticion.result;
@@ -54,11 +89,11 @@ export function abrir() {
       }
     };
     peticion.onsuccess = () => {
-      peticion.result.onversionchange = () => peticion.result.close();   // deja que otra pestaña actualice la BD
+      peticion.result.onversionchange = () => { peticion.result.close(); conexion = undefined; };   // deja que otra pestaña actualice la BD; la próxima operación la reabre
       resolver(peticion.result);
     };
-    peticion.onerror = () => rechazar(peticion.error);
-  });
+    peticion.onerror = () => { conexion = undefined; rechazar(peticion.error); };
+  }));
   return conexion;
 }
 

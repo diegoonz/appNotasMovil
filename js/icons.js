@@ -3,6 +3,7 @@ const svg = (cuerpo) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${cuerpo}</svg>`;
 
 export const iconos = {
+  sync: svg('<path d="M19.5 9A8 8 0 0 0 5 7.5M4.5 15A8 8 0 0 0 19 16.5"/><path d="M5 3.5v4h4M19 20.5v-4h-4"/>'),
   agenda: svg('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14.5h2M13 14.5h3M8 17.5h5"/>'),
   compras: svg('<path d="M3 4h2.5l2.2 10.500h9.600L19.500 8H6.300"/><circle cx="9" cy="19" r="1.400"/><circle cx="17" cy="19" r="1.400"/>'),
   notas: svg('<path d="M6 3.5h9l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19V5A1.5 1.5 0 0 1 6.5 3.5z" transform="translate(0 0)"/><path d="M15 3.5V8h4.5M8.5 12.5h7M8.5 16h5"/>'),

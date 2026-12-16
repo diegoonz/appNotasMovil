@@ -55,3 +55,10 @@
 .claves-info { display: flex; flex-direction: column; width: 100%; min-height: var(--tactil); text-align: left; overflow-wrap: anywhere; }
 .claves-info small { color: var(--texto-2); font-size: 13px; }
 .claves-tarjeta .boton { background: var(--fondo); box-shadow: none; font-size: 14px; }
+
+/* Sincronización */
+.sincro-apagada[hidden], .sincro-encendida[hidden], .sincro .boton[hidden], .sincro-maestra[hidden] { display: none; }
+.sincro-form .boton, .sincro > div > .boton { display: flex; width: 100%; margin: 8px 0; }
+.sincro-estado { font-weight: 600; }
+.sincro-estado.mal { box-shadow: var(--sombra), inset 3px 0 0 var(--peligro); }
+.sincro code { font-size: 13px; }

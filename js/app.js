@@ -1,6 +1,8 @@
 // Punto de entrada: registra las secciones, arranca el router y el service worker.
-import { iniciarRouter, volverSeccion, irA } from './router.js';
+import { iniciarRouter, volverSeccion, irA, refrescar } from './router.js';
 import { renovar, sincronizar } from './avisos.js';
+import { iniciarSync } from './sync.js';
+import sincronizacion from './vistas/sincronizacion.js';
 import claude from './vistas/claude.js';
 import mas from './vistas/mas.js';
 import importar from './vistas/importar.js';
@@ -21,7 +23,7 @@ pedirPersistencia();   // pide a iOS que no borre los datos guardados
 
 // El orden de este array es el orden de la barra inferior
 // Las que tienen `padre: 'mas'` no salen en la barra: se abren desde Más.
-const SECCIONES = [agenda, compras, notas, claude, mas, recordatorios, perris, importar, claves, copia];
+const SECCIONES = [agenda, compras, notas, claude, mas, recordatorios, perris, importar, claves, sincronizacion, copia];
 
 // La sección Claude se retiró: sus mensajes pasan a una nota antes de abrir Notas
 // atenderEnlace guarda lo que llegue en la URL (?destino=…) antes de pintar la primera pantalla
@@ -128,6 +130,25 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) sinc
 window.addEventListener('online', () => sincronizar());
 // Tocar una notificación con la app ya abierta
 navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.ir === 'recordatorios') irA('recordatorios'); });
+
+// ---- Sincronización con los otros dispositivos ----
+// Lo que llega de fuera se pinta al momento, salvo si estás escribiendo: entonces, al dejar el campo
+const escribiendo = () => document.activeElement?.matches?.('input, textarea, [contenteditable="true"]');
+const porPintar = new Set();
+function pintarRemotos() {
+  if (!porPintar.size || escribiendo() || document.querySelector('.hoja-fondo')) return;
+  const almacenes = [...porPintar];
+  porPintar.clear();
+  refrescar(almacenes);
+}
+window.addEventListener('datos-remotos', (e) => {
+  for (const a of e.detail.almacenes) porPintar.add(a);
+  if (e.detail.almacenes.includes('recordatorios')) sincronizar();      // los avisos de este dispositivo, al día
+  pintarRemotos();
+});
+document.addEventListener('focusout', () => setTimeout(pintarRemotos, 300));
+document.addEventListener('click', () => setTimeout(pintarRemotos, 300));
+iniciarSync();
 
 // ---- Funcionamiento sin conexión ----
 // Recarga por versión nueva, pero sin sacarte del editor: si estás escribiendo, espera a que dejes la app

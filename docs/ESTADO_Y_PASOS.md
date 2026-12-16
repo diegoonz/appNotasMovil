@@ -7,8 +7,11 @@
 - Publicada la `CACHE_VERSION` 33. Hechas las 4 tareas: sección Claude y compartir hacia la app, Importar,
   Contraseñas y Copia, avisos propios (VPS, `/opt/avisos`) y depuración (15 fallos corregidos).
 
-## En curso
-- Sincronización automática iPhone ⇄ portátil: plan en `docs/PLAN_SINCRONIZACION.md` (sin cifrado propio, en el servidor de avisos). Fase 1 por empezar.
+## Sincronización (16-12-2026, CACHE_VERSION 36)
+- Hechas las fases 1-3 y la prueba local con dos orígenes (migración v5→v6, subir y bajar, foto, editar, borrar, conflicto, contraseñas).
+- [ ] Desplegar `servidor/sync.js` en el VPS (ver README → Avisos, línea `scp`), con permiso de Diego.
+- [ ] iPhone: exportar copia → Más → Sincronización → código de los avisos.
+- [ ] Portátil: instalar desde Edge → Más → Sincronización → mismo código. Comprobar que aparece todo.
 
 ## Probar en el iPhone
 - [ ] Cerrar y abrir la app (dos veces si sigue la versión antigua).

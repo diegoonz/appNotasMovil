@@ -28,6 +28,7 @@ export default {
       fila('perris', 'perris', 'Perris', 'Lo que debes y lo que te deben', () => irA('perris')),
       fila('importar', 'importar', 'Importar', 'WhatsApp, Recordatorios, Perris y notas', () => irA('importar')),
       fila('claves', 'claves', 'Contraseñas', 'Cifradas, con contraseña maestra', () => irA('claves')),
+      fila('sincronizacion', 'sync', 'Sincronización', 'Los mismos datos en el iPhone y el portátil', () => irA('sincronizacion')),
       fila('copia', 'copia', 'Copia de seguridad', 'Exportar e importar todo', () => irA('copia')),
       fila('pegar', 'pegar', 'Pegar y guardar', 'Lo que hayas copiado, a la sección que elijas', () => pegarYGuardar()),
     );

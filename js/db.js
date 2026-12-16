@@ -1,5 +1,6 @@
-// Base de datos local (IndexedDB). Los datos viven SOLO en este iPhone.
-// Un almacén por sección. Cada registro tiene un `id` numérico automático.
+// Base de datos local (IndexedDB). Cada dispositivo tiene la suya; sync.js las iguala por el VPS.
+// Un almacén por sección. Cada registro tiene un `id` numérico automático (solo vale en este dispositivo)
+// y, en los almacenes que se sincronizan, `uid` (el mismo en todos) y `mod` (cuándo cambió por última vez).
 //
 //   agenda         { id, fecha:'YYYY-MM-DD', texto, hora:'HH:MM'|null, hecho:bool, orden:number }
 //   notas          { id, texto, fijada:bool, creada:timestamp, editada:timestamp }
@@ -15,13 +16,32 @@
 //                  (sin índices: las personas se agrupan al vuelo; no hizo falta subir VERSION)
 
 const NOMBRE = 'appNotasMovil';
-const VERSION = 5;
+const VERSION = 6;
 // Historial de versiones (nunca se borra nada al subir de versión: cada bloque solo crea lo nuevo)
 //   v1: agenda (índice fecha), notas, recordatorios, perris
 //   v2: claude (índice creado)
 //   v3: compras
 //   v4: ia (sección Claude nueva)
 //   v5: claves y claves_meta (contraseñas cifradas, ver claves/datos.js)
+//   v6: sincronización: índice `uid` en cada almacén sincronizado, `uid`/`mod` a lo que ya había y
+//       `sync_pendientes` { clave:'almacen:uid', almacen, uid, mod, borrado } (lo que falta por subir)
+
+/** Almacenes que se sincronizan entre dispositivos (`claude` es la sección antigua: se queda local). */
+export const SINCRONIZADOS = ['agenda', 'notas', 'recordatorios', 'perris', 'compras', 'ia', 'claves', 'claves_meta'];
+const PENDIENTES = 'sync_pendientes';
+const sincroniza = (almacen) => SINCRONIZADOS.includes(almacen);
+const claveDe = (almacen, uid) => `${almacen}:${uid}`;
+// claves_meta tiene un único registro con id fijo ('maestra'): su uid es ese mismo id
+const nuevoUid = (almacen, objeto) => (almacen === 'claves_meta' ? String(objeto.id) : crypto.randomUUID());
+
+// `mod` nunca va hacia atrás, aunque el reloj del dispositivo cambie: así «gana el último cambio» funciona
+let ultimoMod = 0;
+export function nuevoMod() {
+  ultimoMod = Math.max(Date.now(), ultimoMod + 1);
+  return ultimoMod;
+}
+/** sync.js avisa de los `mod` que llegan de fuera, para que los cambios de aquí sean siempre posteriores. */
+export const verMod = (mod) => { if (Number.isFinite(mod) && mod > ultimoMod) ultimoMod = mod; };
 let conexion;
 
 // Antes de subir la versión de la BD se copia todo a otra BD («appNotasMovil_respaldo»), por si una
@@ -42,11 +62,16 @@ async function respaldarAntesDeMigrar() {
     try {
       const nombres = [...origen.objectStoreNames];
       const datos = {};
-      for (const n of nombres) datos[n] = await pedir(origen.transaction(n).objectStore(n).getAll());
+      const claves = {};
+      for (const n of nombres) {
+        const almacen = origen.transaction(n).objectStore(n);
+        claves[n] = almacen.keyPath;
+        datos[n] = await pedir(almacen.getAll());
+      }
       await pedir(indexedDB.deleteDatabase(NOMBRE_RESPALDO));
       const copia = await new Promise((ok, mal) => {
         const p = indexedDB.open(NOMBRE_RESPALDO, 1);
-        p.onupgradeneeded = () => { for (const n of nombres) p.result.createObjectStore(n, { keyPath: 'id' }); };
+        p.onupgradeneeded = () => { for (const n of nombres) p.result.createObjectStore(n, { keyPath: claves[n] }); };
         p.onsuccess = () => ok(p.result); p.onerror = () => mal(p.error);
       });
       try {
@@ -87,6 +112,26 @@ export function abrir() {
         db.createObjectStore('claves', { keyPath: 'id', autoIncrement: true });
         db.createObjectStore('claves_meta', { keyPath: 'id' });
       }
+      if (antes < 6) {
+        // Todo lo que ya había recibe su uid y queda pendiente de subir: así la primera sincronización lo sube entero
+        const t = peticion.transaction;
+        const pendientes = db.createObjectStore(PENDIENTES, { keyPath: 'clave' });
+        const ahora = nuevoMod();
+        for (const nombre of SINCRONIZADOS) {
+          const almacen = t.objectStore(nombre);
+          almacen.createIndex('uid', 'uid');
+          almacen.openCursor().onsuccess = (e) => {
+            const cursor = e.target.result;
+            if (!cursor) return;
+            const r = cursor.value;
+            if (!r.uid) r.uid = nuevoUid(nombre, r);
+            if (!r.mod) r.mod = ahora;
+            cursor.update(r);
+            pendientes.put({ clave: claveDe(nombre, r.uid), almacen: nombre, uid: r.uid, mod: r.mod, borrado: false });
+            cursor.continue();
+          };
+        }
+      }
     };
     peticion.onsuccess = () => {
       peticion.result.onversionchange = () => { peticion.result.close(); conexion = undefined; };   // deja que otra pestaña actualice la BD; la próxima operación la reabre
@@ -112,9 +157,54 @@ export const listar = (almacen) => operar(almacen, 'readonly', (s) => s.getAll()
 export const listarPor = (almacen, indice, valor) => operar(almacen, 'readonly', (s) => s.index(indice).getAll(valor));
 export const listarRango = (almacen, indice, desde, hasta) =>
   operar(almacen, 'readonly', (s) => s.index(indice).getAll(IDBKeyRange.bound(desde, hasta)));
-/** Crea (sin id) o actualiza (con id). Devuelve el id. */
-export const guardar = (almacen, objeto) => operar(almacen, 'readwrite', (s) => s.put(objeto));
-export const borrar = (almacen, id) => operar(almacen, 'readwrite', (s) => s.delete(id));
+const avisarCambio = () => window.dispatchEvent(new Event('datos-locales'));
+
+// Transacción sobre el almacén y la cola de pendientes; `accion` recibe los dos y devuelve el resultado
+function operarConCola(almacen, accion) {
+  return abrir().then((db) => new Promise((resolver, rechazar) => {
+    const t = db.transaction([almacen, PENDIENTES], 'readwrite');
+    let resultado;
+    accion(t.objectStore(almacen), t.objectStore(PENDIENTES), (r) => { resultado = r; });
+    t.oncomplete = () => { avisarCambio(); resolver(resultado); };
+    t.onerror = () => rechazar(t.error);
+    t.onabort = () => rechazar(t.error);
+  }));
+}
+
+/**
+ * Crea (sin id) o actualiza (con id). Devuelve el id. En los almacenes sincronizados pone `uid` y `mod`
+ * (también en el objeto que se pasa) y lo deja pendiente de subir. Si llega un objeto con id pero sin uid
+ * (por ejemplo, una contraseña recién cifrada), conserva el uid que ya tenía ese registro.
+ */
+export function guardar(almacen, objeto) {
+  if (!sincroniza(almacen)) return operar(almacen, 'readwrite', (s) => s.put(objeto));
+  return operarConCola(almacen, (s, cola, fin) => {
+    const escribir = () => {
+      if (!objeto.uid) objeto.uid = nuevoUid(almacen, objeto);
+      objeto.mod = nuevoMod();
+      s.put(objeto).onsuccess = (e) => fin(e.target.result);
+      cola.put({ clave: claveDe(almacen, objeto.uid), almacen, uid: objeto.uid, mod: objeto.mod, borrado: false });
+    };
+    if (objeto.uid || objeto.id === undefined || objeto.id === null) return escribir();
+    s.get(objeto.id).onsuccess = (e) => {
+      if (e.target.result?.uid) objeto.uid = e.target.result.uid;
+      escribir();
+    };
+  });
+}
+
+/** Borra y, si se sincroniza, deja una «lápida» pendiente para que el otro dispositivo también lo borre. */
+export function borrar(almacen, id) {
+  if (!sincroniza(almacen)) return operar(almacen, 'readwrite', (s) => s.delete(id));
+  return operarConCola(almacen, (s, cola) => {
+    s.get(id).onsuccess = (e) => {
+      const r = e.target.result;
+      if (!r) return;
+      if (r.uid) cola.put({ clave: claveDe(almacen, r.uid), almacen, uid: r.uid, mod: nuevoMod(), borrado: true });
+      s.delete(id);
+    };
+  });
+}
 
 /** Pide a iOS que no borre los datos si falta espacio. */
 export function pedirPersistencia() {

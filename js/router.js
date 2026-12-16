@@ -7,6 +7,9 @@ let navegar = () => {};
 let alVolver = () => false;
 /** Cambia de sección desde cualquier módulo. */
 export const irA = (id) => navegar(id);
+let refrescarActual = () => {};
+/** Vuelve a pintar la sección abierta si muestra alguno de esos almacenes (datos llegados de otro dispositivo). */
+export const refrescar = (almacenes) => refrescarActual(almacenes);
 /** «Atrás» desde una sección que cuelga de otra (Recordatorios y Perris cuelgan de Más). */
 export const volverSeccion = () => alVolver();
 
@@ -69,6 +72,11 @@ export function iniciarRouter(secciones, porDefecto) {
 
   // Desde código: si ya estás en esa sección, se recarga para que aparezca lo recién guardado
   navegar = (id) => (id === actual ? montadas.get(id).api.alMostrar?.() : ir(id));
+  // Qué almacén enseña cada sección (las demás no se repintan solas: tienen formularios o contraseñas abiertas)
+  const ALMACEN = { agenda: 'agenda', compras: 'compras', notas: 'notas', claude: 'ia', recordatorios: 'recordatorios', perris: 'perris' };
+  refrescarActual = (almacenes) => {
+    if (actual && almacenes.includes(ALMACEN[actual])) montadas.get(actual).api.alMostrar?.();
+  };
   alVolver = () => {
     const padre = secciones.find((x) => x.id === actual)?.padre;
     if (padre) ir(padre);

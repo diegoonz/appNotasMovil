@@ -72,7 +72,7 @@ async function igualar() {
   for (const r of await listar('recordatorios')) {
     if (r.hecho) continue;
     const hora = new Date(r.cuando).getTime();                  // sin zona = hora local del iPhone
-    if (hora > ahora - CADUCA) pendientes.set(`${r.creado}-${r.id}`, { titulo: r.texto, hora });
+    if (hora > ahora - CADUCA) pendientes.set(r.uid ?? `${r.creado}-${r.id}`, { titulo: r.texto, hora });   // uid: el mismo aviso en todos los dispositivos
   }
   const guardar = () => { if (leer()) escribir(cfg); };
   for (const [id, { titulo, hora }] of pendientes) {

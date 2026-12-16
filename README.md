@@ -124,6 +124,18 @@ Exporta todo a un `.json` (contraseñas cifradas; **lo demás en claro**). Impor
 falta. Las contraseñas solo se añaden si la copia usa tu misma maestra o, si aquí no hay ninguna, escribiendo
 la maestra de la copia.
 
+## Sincronización (iPhone ⇄ portátil)
+Más → **Sincronización** → pega el mismo código de los avisos (`servidor#token`) en cada dispositivo.
+En el portátil la app se instala desde Edge: menú ⋯ → Aplicaciones → Instalar este sitio como aplicación.
+- Cada registro lleva `uid` (igual en todos los dispositivos) y `mod`; `db.js` apunta los cambios en
+  `sync_pendientes` y `js/sync.js` los sube y baja (al abrir, al volver, 2 s tras un cambio y cada minuto).
+  Si hay conflicto, gana el último cambio. Detalle en `docs/PLAN_SINCRONIZACION.md`.
+- Servidor: `servidor/sync.js` dentro del contenedor de avisos (rutas `/sync/…`, mismo token). Fotos y
+  archivos en `/datos/blobs/`; copia diaria de la BD en `/datos/copias/` (7 días). Variables opcionales
+  en `.env`: `ORIGENES` (separados por comas) y `CUOTA_MB` (2048 por defecto).
+- Probar en local: `TOKEN=… ORIGENES=http://localhost:8091,http://127.0.0.1:8091 node server.js` y
+  abrir la app en esos dos orígenes (cada uno tiene su propia base de datos, como dos dispositivos).
+
 ## Avisos (notificaciones de la propia app)
 
 Además del Atajo (que lo crea en Recordatorios de Apple), la app puede avisarte ella.
@@ -146,7 +158,7 @@ El código es `avisos.<IP-con-guiones>.sslip.io#<TOKEN>`; el token se ve con
 ```
 ssh ionos "cd /opt/avisos && docker compose restart"          # reiniciar solo los avisos
 ssh ionos "cd /opt/avisos && docker compose logs --tail 30"    # ver qué hace
-scp servidor/server.js servidor/package.json servidor/Dockerfile servidor/compose.yml ionos:/opt/avisos/
+scp servidor/server.js servidor/sync.js servidor/package.json servidor/Dockerfile servidor/compose.yml ionos:/opt/avisos/
 ssh ionos "cd /opt/avisos && docker compose up -d --build"     # aplicar cambios
 ```
 Arranca solo tras reiniciar el VPS (`restart: unless-stopped`). Si se cambia algo del Caddyfile:

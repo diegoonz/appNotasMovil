@@ -47,8 +47,9 @@ export async function exportar() {
   return { app: 'appNotasMovil', version: 1, creada: new Date().toISOString(), almacenes };
 }
 
-/** Texto estable de un registro, sin el id, para saber si ya lo tenemos. */
-const huella = (r) => JSON.stringify(Object.keys(r).filter((k) => k !== 'id').sort().map((k) => [k, r[k]]));
+/** Texto estable de un registro, sin id, uid ni mod (cambian de un dispositivo a otro), para saber si ya lo tenemos. */
+const SIN_HUELLA = new Set(['id', 'uid', 'mod']);
+const huella = (r) => JSON.stringify(Object.keys(r).filter((k) => !SIN_HUELLA.has(k)).sort().map((k) => [k, r[k]]));
 
 /**
  * ¿Se pueden añadir las contraseñas de la copia? 'ok' | 'sin-claves' | 'pide-maestra' | 'maestra-mala' | 'otra-maestra'.
@@ -77,14 +78,20 @@ export async function restaurar(copia, maestra = '') {
 
   for (const a of ALMACENES) {
     if (a === 'claves' && claves !== 'ok') continue;
-    const ya = new Set(await Promise.all((await listar(a)).map(async (r) => huella(await codificar(r)))));
+    const locales = await listar(a);
+    const ya = new Set(await Promise.all(locales.map(async (r) => huella(await codificar(r)))));
+    const uids = new Set(locales.map((r) => r.uid).filter(Boolean));
     for (const r of registros(a)) {
       const limpio = descodificar(r);
       if (a === 'claves' && !registroValido(limpio)) continue;
       const h = huella(await codificar(limpio));
-      if (ya.has(h)) { repetidos++; continue; }
+      // Mismo uid = mismo registro (quizá en otra versión): de igualarlo ya se encarga la sincronización
+      if (ya.has(h) || (typeof limpio.uid === 'string' && uids.has(limpio.uid))) { repetidos++; continue; }
       ya.add(h);
       delete limpio.id;                                                 // id nuevo: no pisa nada
+      delete limpio.mod;
+      if (typeof limpio.uid !== 'string' || !/^[\w-]{1,64}$/.test(limpio.uid)) delete limpio.uid;
+      else uids.add(limpio.uid);
       await guardar(a, limpio);
       nuevos++;
     }

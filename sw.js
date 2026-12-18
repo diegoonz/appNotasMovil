@@ -3,7 +3,7 @@
  * >>> SUBE ESTE NÚMERO cada vez que cambies algo (HTML, CSS, JS, iconos...). <<<
  * Al cambiar, el iPhone descarga todo de nuevo y borra la caché antigua.
  */
-const CACHE_VERSION = 36;
+const CACHE_VERSION = 38;
 const CACHE = `appnotas-v${CACHE_VERSION}`;
 
 // Todo lo que la app necesita para abrir sin conexión (rutas relativas al sw.js)
@@ -17,7 +17,6 @@ const ARCHIVOS = [
   'css/agenda.css',
   'css/notas.css',
   'css/compras.css',
-  'css/recordatorios.css',
   'css/perris.css',
   'css/claude.css',
   'css/mas.css',
@@ -29,10 +28,15 @@ const ARCHIVOS = [
   'js/agenda/inicio.js',
   'js/agenda/semana.js',
   'js/agenda/dia.js',
+  'js/agenda/analizar.js',
   'js/notas/datos.js',
   'js/notas/editor.js',
   'js/compras/datos.js',
   'js/atras.js',
+  'js/menu.js',
+  'js/barra-pegar.js',
+  'js/bandeja/datos.js',
+  'js/vistas/pegar.js',
   'js/migracion.js',
   'js/pulsacion.js',
   'js/recordatorios/datos.js',
@@ -43,14 +47,14 @@ const ARCHIVOS = [
   'js/icons.js',
   'js/ui.js',
   'js/borradores.js',
-  'js/atajos.js',
   'js/vistas/agenda.js',
   'js/vistas/compras.js',
   'js/vistas/notas.js',
-  'js/vistas/recordatorios.js',
+  'js/vistas/galeria.js',
+  'js/galeria/zip.js',
+  'js/galeria/datos.js',
   'js/vistas/perris.js',
   'js/vistas/claude.js',
-  'js/vistas/mas.js',
   'js/claude/datos.js',
   'js/claude/formulario.js',
   'js/compartir.js',
@@ -61,7 +65,6 @@ const ARCHIVOS = [
   'js/claves/datos.js',
   'js/copia.js',
   'js/avisos.js',
-  'js/recordatorios/tarjeta-avisos.js',
   'js/vistas/importar.js',
   'js/vistas/claves.js',
   'js/vistas/copia.js',
@@ -124,8 +127,7 @@ self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((abiertas) => {
     const app = abiertas.find((c) => c.url.startsWith(self.registration.scope));
-    if (!app) return self.clients.openWindow('./#recordatorios');
-    app.postMessage({ ir: 'recordatorios' });
+    if (!app) return self.clients.openWindow('./#agenda');
     return app.focus();
   }));
 });

@@ -59,8 +59,10 @@ export async function pintarInicio(el, { ir }) {
 }
 
 async function rellenarTarjeta(tarjeta, fecha) {
-  const items = await datos.itemsDia(fecha);
-  const hechas = items.filter((i) => i.hecho).length;
+  const todos = await datos.itemsDia(fecha);
+  const { horas, sueltas, listas } = datos.agrupar(todos);
+  const items = [...horas, ...sueltas, ...listas];      // lo que tiene hora, primero
+  const hechas = todos.filter((i) => i.hecho).length;
 
   const cab = document.createElement('div');
   cab.className = 'tarjeta-cab';
@@ -96,20 +98,30 @@ async function rellenarTarjeta(tarjeta, fecha) {
 function filaPrevia(it, tarjeta, fecha) {
   const li = document.createElement('li');
   li.classList.toggle('hecha', it.hecho);
+  const texto = document.createElement('span');
+  texto.className = 'previa-texto';
+  if (datos.tipoDe(it) === 'lista') {
+    // Una lista se marca tarea a tarea dentro del día: aquí solo se ve el título y cuántas van hechas
+    li.classList.add('previa-lista');
+    texto.textContent = it.texto;
+    const n = document.createElement('span');
+    n.className = 'chip-hora';
+    n.textContent = `${it.items.filter((i) => i.hecho).length}/${it.items.length}`;
+    li.append(texto, n);
+    return li;
+  }
   const tick = document.createElement('button');
   tick.type = 'button';
   tick.className = 'tick';
   tick.setAttribute('aria-label', 'Marcar como hecho');
   tick.setAttribute('aria-pressed', String(it.hecho));
-  tick.innerHTML = `<i>${iconos.check}</i>`;
+  tick.innerHTML = '<i></i>';
   tick.addEventListener('click', async (e) => {
     e.stopPropagation();                       // marcar no abre el día
     it.hecho = !it.hecho;
     await datos.actualizar(it);
     await rellenarTarjeta(tarjeta, fecha);
   });
-  const texto = document.createElement('span');
-  texto.className = 'previa-texto';
   texto.textContent = it.texto;
   li.append(tick, texto);
   if (it.hora) {

@@ -1,4 +1,6 @@
 // Router: construye la barra inferior y cambia de sección sin recargar la página.
+// Las secciones con `padre: 'menu'` no tienen botón: se abren desde el menú de arriba a la derecha (js/menu.js)
+// y su «Atrás» vuelve a la sección de la barra desde la que se entró.
 // Cada sección se crea la primera vez que se visita y luego solo se muestra/oculta,
 // así conserva su scroll y lo que hayas escrito a medias.
 import { iconos } from './icons.js';
@@ -18,6 +20,7 @@ export function iniciarRouter(secciones, porDefecto) {
   const nav = document.getElementById('nav');
   const montadas = new Map();   // id -> { el, api }
   let actual = null;
+  let anterior = null;          // sección de la barra desde la que se abrió una sección del menú
 
   // Barra inferior
   const botones = new Map();
@@ -48,11 +51,12 @@ export function iniciarRouter(secciones, porDefecto) {
         atras.className = 'atras';
         atras.setAttribute('aria-label', 'Atrás');
         atras.innerHTML = iconos.izquierda;
-        atras.addEventListener('click', () => ir(s.padre));
+        atras.addEventListener('click', volverDesdeMenu);
         el.querySelector('.cabecera')?.prepend(atras);
       }
     }
 
+    if (s.padre && actual && !secciones.find((x) => x.id === actual)?.padre) anterior = actual;
     if (actual) {
       if (montadas.get(actual).el.contains(document.activeElement)) document.activeElement.blur();
       montadas.get(actual).el.classList.remove('activo');
@@ -61,9 +65,11 @@ export function iniciarRouter(secciones, porDefecto) {
     for (const boton of botones.values()) { boton.classList.remove('activo'); boton.removeAttribute('aria-current'); }
     const { el, api } = montadas.get(s.id);
     el.classList.add('activo');
-    const marcado = botones.get(s.padre ?? s.id);
-    marcado.classList.add('activo');
-    marcado.setAttribute('aria-current', 'page');
+    const marcado = botones.get(s.id);          // las del menú no tienen botón: ninguna se marca
+    if (marcado) {
+      marcado.classList.add('activo');
+      marcado.setAttribute('aria-current', 'page');
+    }
     actual = s.id;
     api.alMostrar?.();
 
@@ -73,14 +79,15 @@ export function iniciarRouter(secciones, porDefecto) {
   // Desde código: si ya estás en esa sección, se recarga para que aparezca lo recién guardado
   navegar = (id) => (id === actual ? montadas.get(id).api.alMostrar?.() : ir(id));
   // Qué almacén enseña cada sección (las demás no se repintan solas: tienen formularios o contraseñas abiertas)
-  const ALMACEN = { agenda: 'agenda', compras: 'compras', notas: 'notas', claude: 'ia', recordatorios: 'recordatorios', perris: 'perris' };
+  const ALMACEN = { agenda: 'agenda', compras: 'compras', notas: 'notas', claude: 'ia', recordatorios: 'recordatorios', perris: 'perris', pegar: 'bandeja' };
   refrescarActual = (almacenes) => {
     if (actual && almacenes.includes(ALMACEN[actual])) montadas.get(actual).api.alMostrar?.();
   };
+  const volverDesdeMenu = () => ir(anterior ?? porDefecto);
   alVolver = () => {
-    const padre = secciones.find((x) => x.id === actual)?.padre;
-    if (padre) ir(padre);
-    return Boolean(padre);
+    const esDelMenu = Boolean(secciones.find((x) => x.id === actual)?.padre);
+    if (esDelMenu) volverDesdeMenu();
+    return esDelMenu;
   };
 
   window.addEventListener('hashchange', () => ir(location.hash.slice(1), { historial: false }));

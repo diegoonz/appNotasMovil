@@ -14,7 +14,7 @@ export default {
   id: 'sincronizacion',
   titulo: 'Sincronización',
   icono: 'sync',
-  padre: 'mas',
+  padre: 'menu',
   montar(el) {
     const zona = document.createElement('div');
     zona.className = 'scroll sincro';

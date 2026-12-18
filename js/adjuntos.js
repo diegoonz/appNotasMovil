@@ -1,15 +1,20 @@
 // Adjuntos de cualquier sección: una foto (`imagen`, reducida) o un archivo cualquiera (`archivo` + `archivoNombre`).
+// Los vídeos de la galería son archivos (`archivo`) que se reproducen en un visor propio.
 // Un adjunto suelto es { imagen } o { archivo, archivoNombre }; se mezcla en el registro con aplicar().
 // Se puede adjuntar con el clip (fototeca, cámara o Archivos) o pegando en la caja de texto.
 import { reducir, imagenDe, verImagen } from './imagenes.js';
 import { iconos } from './icons.js';
 import { toast } from './ui.js';
+import { apilar } from './atras.js';
 
-const MAXIMO = 15 * 1024 * 1024;   // 15 MB por archivo: IndexedDB y la copia en JSON no son un disco
+const MAXIMO = 60 * 1024 * 1024;   // 60 MB por archivo (un vídeo de móvil de ~1 min). Más que eso, el servidor de sincronización no lo admite
 
 /** Acepta un Blob suelto (formato antiguo: solo foto) o un adjunto ya hecho. */
 export const comoAdjunto = (x) => (!x ? null : x instanceof Blob ? { imagen: x } : x);
 export const tieneAdjunto = (r) => Boolean(r?.imagen || r?.archivo);
+/** ¿El adjunto es un vídeo? (por el tipo del archivo, o por la extensión si iOS no lo dio) */
+export const esVideo = (r) => Boolean(r?.archivo) && (
+  String(r.archivo.type ?? '').startsWith('video/') || /\.(mov|mp4|m4v|webm)$/i.test(r.archivoNombre ?? ''));
 
 /** Quita del registro cualquier adjunto y pone el nuevo (o ninguno). */
 export function aplicar(registro, adjunto) {
@@ -25,7 +30,7 @@ export async function leerAdjunto(f) {
   if (f.type.startsWith('image/') && !/svg|gif/.test(f.type)) {
     try { return { imagen: await reducir(f) }; } catch (e) { console.warn('Foto no legible, se guarda como archivo', e); }
   }
-  if (f.size > MAXIMO) throw new Error('Pesa más de 15 MB');
+  if (f.size > MAXIMO) throw new Error('Pesa más de 60 MB');
   return { archivo: f, archivoNombre: f.name || 'archivo' };
 }
 
@@ -45,12 +50,32 @@ export async function abrirArchivo(r) {
 
 const sinDecimales = (n) => (n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1).replace('.', ',')} MB`);
 
-/** Lo que se ve del adjunto: la foto, o una etiqueta con el nombre del archivo. */
+/** Visor de vídeo a pantalla completa (como el de las fotos). */
+export function verVideo(blob) {
+  const fondo = document.createElement('div');
+  fondo.className = 'visor';
+  const v = document.createElement('video');
+  v.controls = true;
+  v.playsInline = true;
+  v.src = URL.createObjectURL(blob);
+  const x = document.createElement('button');
+  x.type = 'button';
+  x.setAttribute('aria-label', 'Cerrar');
+  x.innerHTML = iconos.cerrar;
+  fondo.append(v, x);
+  const quitarAtras = apilar(() => { cerrar(); return true; });
+  const cerrar = () => { quitarAtras(); v.pause(); URL.revokeObjectURL(v.src); fondo.remove(); };
+  x.addEventListener('click', cerrar);
+  document.body.append(fondo);
+  v.play().catch(() => {});
+}
+
+/** Lo que se ve del adjunto: la foto, o una etiqueta con el nombre del archivo (o del vídeo). */
 export function nodoAdjunto(r) {
   if (r.imagen) return imagenDe(r.imagen, 'Foto adjunta');
   const s = document.createElement('span');
-  s.className = 'adjunto-archivo';
-  s.innerHTML = iconos.clip;
+  s.className = esVideo(r) ? 'adjunto-archivo video' : 'adjunto-archivo';
+  s.innerHTML = esVideo(r) ? iconos.video : iconos.clip;
   const n = document.createElement('span');
   n.textContent = r.archivoNombre || 'Archivo';            // textContent: el nombre nunca se interpreta como HTML
   const t = document.createElement('small');
@@ -67,7 +92,12 @@ export function botonAdjunto(r, clase = 'adjunto-mini') {
   b.className = clase;
   b.setAttribute('aria-label', r.imagen ? 'Ver foto' : `Abrir ${r.archivoNombre || 'archivo'}`);
   b.append(nodoAdjunto(r));
-  b.addEventListener('click', (e) => { e.stopPropagation(); r.imagen ? verImagen(r.imagen) : abrirArchivo(r); });
+  b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (r.imagen) verImagen(r.imagen);
+    else if (esVideo(r)) verVideo(r.archivo);
+    else abrirArchivo(r);
+  });
   return b;
 }
 
@@ -119,7 +149,7 @@ export function filaAdjunto({ inicial = null, area = null } = {}) {
   const boton = document.createElement('button');
   boton.type = 'button';
   boton.className = 'adjunto-boton';
-  boton.innerHTML = `${iconos.clip}<span>Foto o archivo</span>`;
+  boton.innerHTML = `${iconos.clip}<span>Foto, vídeo o archivo</span>`;
   const vista = document.createElement('span');
   vista.className = 'adjunto-vista';
   el.append(boton, vista);

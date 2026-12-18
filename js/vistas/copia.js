@@ -1,12 +1,15 @@
 // Pantalla COPIA DE SEGURIDAD (dentro de Más).
 import { cabecera, toast } from '../ui.js';
 import { exportar, restaurar } from '../copia.js';
+import { irA } from '../router.js';
+import { hoja } from '../ui.js';
+import * as galeria from '../galeria/datos.js';
 
 export default {
   id: 'copia',
   titulo: 'Copia de seguridad',
   icono: 'copia',
-  padre: 'mas',
+  padre: 'menu',
   montar(el) {
     const zona = document.createElement('div');
     zona.className = 'scroll copia';
@@ -15,6 +18,7 @@ export default {
       <button type="button" class="boton principal" data-a="preparar">Preparar copia</button>
       <button type="button" class="boton principal" data-a="guardar" hidden>Guardar archivo</button>
       <p class="ayuda">Las contraseñas van cifradas. <strong>Todo lo demás va sin cifrar</strong>: no compartas el archivo.</p>
+      <p class="ayuda">Esta copia <strong>no incluye fotos ni vídeos</strong>: están en la Galería, que los guarda en un ZIP aparte.</p>
       <label class="boton-archivo">Importar una copia (.json)<input type="file" accept=".json,application/json" hidden></label>
       <p class="resultado" role="status"></p>
       <form class="claves-copia" hidden>
@@ -30,7 +34,7 @@ export default {
     let copia = null;
 
     // En dos toques: iOS solo abre la hoja de compartir justo después de uno, y preparar la copia tarda
-    preparar.addEventListener('click', async () => {
+    async function prepararYa() {
       preparar.disabled = true;
       try {
         const nombre = `appNotas-${new Date().toISOString().slice(0, 10)}.json`;
@@ -40,6 +44,17 @@ export default {
         preparar.hidden = true;
       } catch (e) { console.error(e); toast('No se pudo preparar la copia'); }
       preparar.disabled = false;
+    }
+
+    // Antes de la copia: si hay fotos o vídeos que no has guardado fuera de la app, lo avisa
+    preparar.addEventListener('click', async () => {
+      let pendientes = 0;
+      try { pendientes = galeria.sinGuardar(await galeria.listarMedios()).length; } catch (e) { console.warn(e); }
+      if (!pendientes) { prepararYa(); return; }
+      hoja(`Tienes ${pendientes} ${pendientes === 1 ? 'foto o vídeo' : 'fotos y vídeos'} sin guardar fuera de la app`, [
+        { texto: 'Ir a la Galería para guardarlos', fn: () => irA('galeria') },
+        { texto: 'Hacer la copia igualmente', fn: () => prepararYa() },
+      ]);
     });
 
     function reiniciar() {

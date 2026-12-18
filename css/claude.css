@@ -33,11 +33,6 @@
 .claude-pie button { display: flex; align-items: center; gap: 8px; min-height: var(--tactil); color: var(--acento); font-weight: 600; }
 .claude-pie svg { width: 22px; height: 22px; }
 
-.mas-lista { display: flex; flex-direction: column; gap: 8px; }
-.mas-lista button { display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 10px 14px; text-align: left; background: var(--panel); border-radius: var(--radio); box-shadow: var(--sombra); }
-.mas-lista svg { flex: none; width: 24px; height: 24px; color: var(--acento); }
-.mas-lista span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.mas-lista small { font-size: 13px; color: var(--texto-2); }
 
 .visor { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(34, 28, 53, 0.95); }
 .visor img { max-width: 100%; max-height: 100%; object-fit: contain; }

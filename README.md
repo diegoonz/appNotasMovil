@@ -56,6 +56,8 @@ y abrir `http://localhost:8080` (en el navegador, F12 → modo móvil). El servi
 
 ## Compartir hacia la app (Atajo «Guardar en Notas»)
 
+Desde el 18-12-2026 el Atajo debe enviar `?destino=bandeja`: lo compartido cae en **Más → Pegar y guardar**, donde se copia a la sección que quieras (`destino=claude|compras|notas` sigue funcionando, guardando directo).
+
 iOS no deja que una app web aparezca en la hoja de compartir, así que se hace con un Atajo.
 
 > **Aviso importante, sin probar en tu iPhone:** un Atajo con «Abrir URL» suele abrir **Safari**, no la app
@@ -136,7 +138,17 @@ En el portátil la app se instala desde Edge: menú ⋯ → Aplicaciones → Ins
 - Probar en local: `TOKEN=… ORIGENES=http://localhost:8091,http://127.0.0.1:8091 node server.js` y
   abrir la app en esos dos orígenes (cada uno tiene su propia base de datos, como dos dispositivos).
 
-## Avisos (notificaciones de la propia app)
+## Avisos (notificaciones de la propia app) — retirado el 18-12-2026
+
+La sección Recordatorios también se retiró el 18-12-2026 (los datos se conservan). Para recordatorios, usa la app Recordatorios del iPhone.
+
+### Histórico
+
+> La app ya no envía avisos propios ni pide código de activación para ellos. Los recordatorios los avisa
+> **Recordatorios de Apple** (vía Atajo, ver más abajo). El código `servidor#token` sigue sirviendo para la
+> **Sincronización**. El servidor todavía tiene las rutas `/programar`, sin uso desde la app.
+
+Histórico:
 
 Además del Atajo (que lo crea en Recordatorios de Apple), la app puede avisarte ella.
 
@@ -216,3 +228,10 @@ este lo crea en Recordatorios de Apple. **Vuelve tú a la app** cuando termine (
 - Si editas un recordatorio ya enviado, lo del iPhone no cambia: usa **Reenviar a Recordatorios** (pulsación larga).
   Eso crea otro nuevo en Apple, así que borra el viejo allí a mano.
 - Desde un ordenador no se envía nada: el recordatorio solo se guarda en la app.
+
+
+## Galería y copias (18-12-2026)
+- Barra inferior: Agenda, Compras, Notas, Perris, Claude y **Galería** (todas las fotos y vídeos de la app).
+- En la Galería: «Guardar en Fotos» (hoja de compartir de iOS), «Crear ZIP de todo» (dos toques; se puede guardar en Archivos o Drive) e «Importar ZIP».
+- La copia de seguridad (.json) **no incluye** fotos ni vídeos. Antes de preparar una copia, la app avisa si hay archivos sin guardar fuera.
+- El ZIP es sin compresión (los vídeos ya están comprimidos). Lleva `galeria.json` que enlaza cada archivo con su registro.

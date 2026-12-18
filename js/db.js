@@ -10,13 +10,15 @@
 //   compras        { id, texto, hecho:bool, creado:timestamp, hechoEn:timestamp|null }   (desde la v3)
 //   ia             { id, tipo:'enlace'|'idea'|'imagen', texto, url?, imagen?:Blob, etiquetas:[], creado, fijado }
 //                  (sección Claude; las notas y las compras pueden llevar además `imagen`:Blob)
-//   recordatorios  { id, texto, ... } ver recordatorios/datos.js
+//   recordatorios  { id, texto, ... } (sección retirada el 18-12-2026: los datos se conservan; ver recordatorios/datos.js)
+//   bandeja        { id, texto, url?, imagen?:Blob, archivo?:Blob, archivoNombre?, creado, copiadoEn:timestamp|null }
+//                  (Más → Pegar y guardar: lo que llega compartido desde otras apps, hasta que lo copies)
 //   perris         { id, persona, concepto, centimos:entero>0, tipo:'me-deben'|'debo'|'pago',
 //                    sentido:'me-pagan'|'pago-yo' (solo en pago), fecha:timestamp }
 //                  (sin índices: las personas se agrupan al vuelo; no hizo falta subir VERSION)
 
 const NOMBRE = 'appNotasMovil';
-const VERSION = 6;
+const VERSION = 7;
 // Historial de versiones (nunca se borra nada al subir de versión: cada bloque solo crea lo nuevo)
 //   v1: agenda (índice fecha), notas, recordatorios, perris
 //   v2: claude (índice creado)
@@ -25,9 +27,10 @@ const VERSION = 6;
 //   v5: claves y claves_meta (contraseñas cifradas, ver claves/datos.js)
 //   v6: sincronización: índice `uid` en cada almacén sincronizado, `uid`/`mod` a lo que ya había y
 //       `sync_pendientes` { clave:'almacen:uid', almacen, uid, mod, borrado } (lo que falta por subir)
+//   v7: almacén `bandeja` (Pegar y guardar), sincronizado desde el principio
 
 /** Almacenes que se sincronizan entre dispositivos (`claude` es la sección antigua: se queda local). */
-export const SINCRONIZADOS = ['agenda', 'notas', 'recordatorios', 'perris', 'compras', 'ia', 'claves', 'claves_meta'];
+export const SINCRONIZADOS = ['agenda', 'notas', 'recordatorios', 'perris', 'compras', 'ia', 'bandeja', 'claves', 'claves_meta'];
 const PENDIENTES = 'sync_pendientes';
 const sincroniza = (almacen) => SINCRONIZADOS.includes(almacen);
 const claveDe = (almacen, uid) => `${almacen}:${uid}`;
@@ -117,7 +120,8 @@ export function abrir() {
         const t = peticion.transaction;
         const pendientes = db.createObjectStore(PENDIENTES, { keyPath: 'clave' });
         const ahora = nuevoMod();
-        for (const nombre of SINCRONIZADOS) {
+        // (bandeja no existe en la v6: se crea más abajo, en la v7)
+        for (const nombre of SINCRONIZADOS.filter((n) => n !== 'bandeja')) {
           const almacen = t.objectStore(nombre);
           almacen.createIndex('uid', 'uid');
           almacen.openCursor().onsuccess = (e) => {
@@ -131,6 +135,11 @@ export function abrir() {
             cursor.continue();
           };
         }
+      }
+      if (antes < 7) {
+        // Lo nuevo nace con uid: no hay registros que subir todavía
+        const bandeja = db.createObjectStore('bandeja', { keyPath: 'id', autoIncrement: true });
+        bandeja.createIndex('uid', 'uid');
       }
     };
     peticion.onsuccess = () => {

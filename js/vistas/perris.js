@@ -15,7 +15,6 @@ export default {
   id: 'perris',
   titulo: 'Perris',
   icono: 'perris',
-  padre: 'mas',
   montar(el) {
     el.classList.add('perris');
     const cab = cabecera({ icono: 'perris', titulo: 'Perris', sub: 'Lo que debes y lo que te deben' });

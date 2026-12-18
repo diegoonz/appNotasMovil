@@ -1,8 +1,9 @@
-// Pantalla de un día: apuntes sueltos en formato chat, cada uno con su tick.
+// Pantalla de un día: horas arriba, sueltas en un recuadro y listas de tareas, cada una con su tick.
 import { iconos } from '../icons.js';
 import { toast, hoja } from '../ui.js';
 import { sumar, relativa, nombreDia, diaMes } from '../fechas.js';
 import * as datos from './datos.js';
+import { tipoDe } from './analizar.js';
 import { borrador } from '../borradores.js';
 import { aplicar, tieneAdjunto, nodoAdjunto, botonAdjunto, controlAdjunto } from '../adjuntos.js';
 
@@ -30,8 +31,10 @@ export async function pintarDia(el, { fecha, ir, volver }) {
   });
 
   // ---------- Lista de apuntes ----------
+  // Tres bloques: primero lo que tiene hora (rojo, arriba del todo), luego las sueltas en un recuadro
+  // y al final cada «Lista de tareas» en su propio botón. Lo hecho se ve gris y sin tick.
   const zona = document.createElement('div');
-  zona.className = 'chat-mensajes';
+  zona.className = 'chat-mensajes ag-zona';
 
   async function recargar({ abajo = true } = {}) {
     const items = await datos.itemsDia(fecha);
@@ -42,28 +45,45 @@ export async function pintarDia(el, { fecha, ir, volver }) {
       v.textContent = 'Nada apuntado este día. Escribe abajo lo que tengas que hacer.';
       zona.append(v);
     }
-    items.forEach((it) => zona.append(burbuja(it)));
+    const { horas, sueltas, listas } = datos.agrupar(items);
+    if (horas.length) zona.append(bloque('ag-horas', 'Con hora', horas.map(filaHora)));
+    if (sueltas.length) zona.append(bloque('ag-sueltas', 'Para hacer', [filaSueltas(sueltas)]));
+    for (const l of listas) zona.append(tarjetaLista(l));
     if (abajo) zona.scrollTop = zona.scrollHeight;
   }
 
-  function burbuja(it) {
-    const b = document.createElement('div');
-    b.className = 'burbuja mia fila';
-    b.classList.toggle('hecha', it.hecho);
+  function bloque(clase, titulo, nodos) {
+    const s = document.createElement('section');
+    s.className = `ag-bloque ${clase}`;
+    const h = document.createElement('h2');
+    h.textContent = titulo;
+    s.append(h, ...nodos);
+    return s;
+  }
 
+  /** Casilla de tick: vacía si falta por hacer; si está hecho, el apunte se ve gris (sin icono). */
+  function casilla(hecho, onClick, nombre) {
     const tick = document.createElement('button');
     tick.type = 'button';
     tick.className = 'tick';
-    tick.setAttribute('aria-label', 'Marcar como hecho');
-    tick.setAttribute('aria-pressed', String(it.hecho));
-    tick.innerHTML = `<i>${iconos.check}</i>`;
-    tick.addEventListener('click', async () => {
+    tick.setAttribute('aria-label', hecho ? `Desmarcar: ${nombre}` : `Marcar como hecho: ${nombre}`);
+    tick.setAttribute('aria-pressed', String(hecho));
+    tick.innerHTML = '<i></i>';                 // sin icono de tick: lo hecho se distingue por el gris
+    tick.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
+    return tick;
+  }
+
+  /** Un apunte con hora (rojo). */
+  function filaHora(it) {
+    const b = document.createElement('div');
+    b.className = 'ag-hora ag-fila';
+    b.classList.toggle('hecha', it.hecho);
+    const tick = casilla(it.hecho, async () => {
       it.hecho = !it.hecho;
       b.classList.toggle('hecha', it.hecho);
       tick.setAttribute('aria-pressed', String(it.hecho));
       await datos.actualizar(it);
-    });
-
+    }, it.texto);
     const cuerpo = document.createElement('button');
     cuerpo.type = 'button';
     cuerpo.className = 'fila-cuerpo';
@@ -84,10 +104,84 @@ export async function pintarDia(el, { fecha, ir, volver }) {
     return b;
   }
 
+  /** Las sueltas, todas juntas en un recuadro (ámbar). */
+  function filaSueltas(sueltas) {
+    const caja = document.createElement('div');
+    caja.className = 'ag-caja-sueltas';
+    for (const it of sueltas) {
+      const b = document.createElement('div');
+      b.className = 'ag-suelta ag-fila';
+      b.classList.toggle('hecha', it.hecho);
+      const tick = casilla(it.hecho, async () => {
+        it.hecho = !it.hecho;
+        b.classList.toggle('hecha', it.hecho);
+        tick.setAttribute('aria-pressed', String(it.hecho));
+        await datos.actualizar(it);
+      }, it.texto);
+      const cuerpo = document.createElement('button');
+      cuerpo.type = 'button';
+      cuerpo.className = 'fila-cuerpo';
+      const t = document.createElement('span');
+      t.className = 'texto';
+      t.textContent = it.texto;
+      cuerpo.append(t);
+      cuerpo.addEventListener('click', () => opciones(it));
+      b.append(tick, cuerpo);
+      const mini = botonAdjunto(it, 'compra-mini');
+      if (mini) b.append(mini);
+      caja.append(b);
+    }
+    return caja;
+  }
+
+  /** Una «Lista de tareas»: botón de título (verde azulado) y las tareas debajo, con su tick. */
+  function tarjetaLista(l) {
+    const art = document.createElement('article');
+    art.className = 'ag-lista';
+    art.classList.toggle('hecha', l.hecho);
+    const hechas = l.items.filter((i) => i.hecho).length;
+    const titulo = document.createElement('button');
+    titulo.type = 'button';
+    titulo.className = 'ag-lista-titulo';
+    titulo.innerHTML = `<span></span><small>${hechas}/${l.items.length}</small>`;
+    titulo.querySelector('span').textContent = l.texto;
+    titulo.addEventListener('click', () => opciones(l));
+    art.append(titulo);
+    const ul = document.createElement('ul');
+    ul.className = 'ag-lista-items';
+    for (const it of l.items) {
+      const li = document.createElement('li');
+      li.className = 'ag-tarea';
+      li.classList.toggle('hecha', it.hecho);
+      const tick = casilla(it.hecho, async () => {
+        it.hecho = !it.hecho;
+        await datos.actualizar(l);
+        recargar({ abajo: false });
+      }, it.texto);
+      const cuerpo = document.createElement('div');
+      cuerpo.className = 'ag-tarea-cuerpo';
+      const t = document.createElement('span');
+      t.className = 'texto';
+      t.textContent = it.texto;
+      cuerpo.append(t);
+      for (const sub of it.sub ?? []) {
+        const d = document.createElement('small');
+        d.className = 'ag-sub';
+        d.textContent = sub;
+        cuerpo.append(d);
+      }
+      li.append(tick, cuerpo);
+      ul.append(li);
+    }
+    art.append(ul);
+    return art;
+  }
+
   function opciones(it) {
     const manana = sumar(fecha, 1);
+    const esLista = tipoDe(it) === 'lista';
     hoja(it.texto, [
-      { texto: 'Editar', fn: () => empezarEdicion(it) },
+      ...(esLista ? [] : [{ texto: 'Editar', fn: () => empezarEdicion(it) }]),
       ...(tieneAdjunto(it) ? [{ texto: 'Quitar adjunto', fn: async () => { aplicar(it, null); await datos.actualizar(it); recargar({ abajo: false }); } }] : []),
       { texto: 'Pasar al día siguiente', fn: async () => { if (editando?.id === it.id) terminarEdicion(); await datos.mover(it, manana); toast(`Pasado al ${nombreDia(manana).toLowerCase()}`); recargar({ abajo: false }); } },
       { texto: 'Borrar', peligro: true, fn: async () => {
@@ -193,7 +287,9 @@ export async function pintarDia(el, { fecha, ir, volver }) {
       const [primera, ...resto] = datos.dividir(t);
       if (primera || adjunta) {
         if (primera) editando.texto = primera;
-        editando.hora = hora;
+        // Un apunte con hora pasa a «hora»; uno sin hora vuelve a ser «suelta»
+        if (hora) { editando.tipo = 'hora'; editando.hora = hora; }
+        else if (tipoDe(editando) === 'hora') { editando.tipo = 'suelta'; delete editando.hora; }
         if (adjunta) aplicar(editando, adjunta);
         await datos.actualizar(editando);
         if (resto.length) await datos.anadir(fecha, resto.join('\n'));

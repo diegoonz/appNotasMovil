@@ -1,4 +1,4 @@
-/* Importar, Contraseñas y Copia de seguridad. Mismas variables y tarjetas blancas que el resto (diseño B). */
+/* Más (menú de arriba a la derecha), Pegar y guardar, Importar, Contraseñas, Sincronización y Copia. Mismas variables que el resto (diseño B). */
 
 .ayuda { margin: 10px 2px; color: var(--texto-2); font-size: 14px; }
 .aviso { margin: 0 0 4px; padding: 12px 14px; border-radius: var(--radio); background: var(--panel); box-shadow: var(--sombra), inset 3px 0 0 var(--magenta); font-size: 14px; }
@@ -44,12 +44,6 @@
 
 .claves-copia .boton { display: flex; width: 100%; }
 .claves-copia[hidden] { display: none; }
-.avisos-tarjeta { flex: none; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding: 4px calc(16px + var(--sa-right)) 0 calc(16px + var(--sa-left)); }
-.avisos-tarjeta p { margin: 6px 0; color: var(--texto-2); font-size: 14px; }
-.avisos-tarjeta form { display: flex; gap: 8px; width: 100%; align-items: center; }
-.avisos-tarjeta form .campo { flex: 1; min-width: 0; margin: 0; }
-.avisos-tarjeta > .boton { width: 100%; }
-.avisos-enlace { min-height: var(--tactil); padding: 0 6px; color: var(--acento); font-size: 14px; font-weight: 600; }
 .claves-puerta { max-width: 420px; margin: 0 auto; }
 .claves-tarjeta { margin-bottom: 8px; padding: 10px 12px 4px; border-radius: var(--radio); background: var(--panel); box-shadow: var(--sombra); }
 .claves-info { display: flex; flex-direction: column; width: 100%; min-height: var(--tactil); text-align: left; overflow-wrap: anywhere; }
@@ -62,3 +56,78 @@
 .sincro-estado { font-weight: 600; }
 .sincro-estado.mal { box-shadow: var(--sombra), inset 3px 0 0 var(--peligro); }
 .sincro code { font-size: 13px; }
+
+/* ---------- Cabecera: deja sitio al botón de Más (arriba a la derecha, siempre a la vista) ---------- */
+.cabecera { padding-right: calc(60px + var(--sa-right)); }
+
+/* ---------- Menú de Más: botón redondo y desplegable (js/menu.js) ---------- */
+#menu-mas {
+  position: fixed; z-index: 45;
+  top: calc(var(--sa-top) + 8px); right: calc(10px + var(--sa-right));
+  width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--acento); color: #fff;
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
+}
+#menu-mas svg { width: 22px; height: 22px; }
+#menu-fondo { position: fixed; inset: 0; z-index: 44; background: transparent; }
+#menu-fondo[hidden], #menu-panel[hidden] { display: none; }
+#menu-panel {
+  position: fixed; z-index: 46;
+  top: calc(var(--sa-top) + 56px); right: calc(10px + var(--sa-right));
+  width: min(300px, calc(100vw - 20px));
+  display: flex; flex-direction: column; gap: 2px; padding: 6px;
+  border-radius: 18px; background: var(--panel);
+  box-shadow: 0 12px 36px rgba(60, 30, 120, 0.22);
+}
+#menu-panel button {
+  display: flex; align-items: center; gap: 12px;
+  min-height: 56px; padding: 8px 12px; border-radius: 14px; text-align: left;
+  background: transparent;
+}
+#menu-panel button:active { background: var(--acento-suave); }
+#menu-panel svg { flex: none; width: 22px; height: 22px; color: var(--acento); }
+#menu-panel span { display: flex; flex-direction: column; min-width: 0; }
+#menu-panel strong { font-size: 15px; color: var(--texto); }
+#menu-panel small { font-size: 12px; color: var(--texto-2); }
+
+/* ---------- Barra «Pegar» (js/barra-pegar.js) ---------- */
+#barra-pegar {
+  position: fixed; z-index: 43;
+  top: calc(var(--sa-top) + 8px);
+  left: calc(10px + var(--sa-left)); right: calc(60px + var(--sa-right));
+  display: none; align-items: center; gap: 8px;
+  padding: 6px 6px 6px 14px; border-radius: 16px;
+  background: var(--panel); box-shadow: 0 8px 26px rgba(60, 30, 120, 0.25);
+  font-size: 14px; color: var(--texto);
+}
+#barra-pegar.visible { display: flex; }
+#barra-pegar > span { flex: 1; min-width: 0; }
+.pegar-boton { min-height: 36px; padding: 0 16px; border-radius: 12px; background: #7C3AED; color: #fff; font-size: 15px; font-weight: 700; }
+.pegar-cerrar { flex: none; width: 36px; height: 36px; border-radius: 50%; font-size: 20px; color: var(--texto-2); }
+
+/* ---------- Pegar y guardar (vistas/pegar.js) ---------- */
+.pegar-ayuda { margin: 4px 4px 12px; color: var(--texto-2); font-size: 14px; }
+.pegar-desde-portapapeles svg { width: 20px; height: 20px; }
+.pegar-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pegar-fila { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: var(--radio); background: var(--panel); box-shadow: var(--sombra); }
+.pegar-cuerpo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pegar-cuerpo strong { font-size: 15px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.pegar-cuerpo small { font-size: 12px; color: var(--texto-2); overflow-wrap: anywhere; }
+.pegar-acciones { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pegar-acciones .pegar-copiar { min-height: 40px; padding: 0 16px; background: #7C3AED; color: #fff; }
+.pegar-acciones .barra-cancelar { margin-left: auto; }
+
+/* ---------- Galería (vistas/galeria.js) ---------- */
+.gal-barra { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 6px; }
+.gal-barra .boton, .gal-barra .boton-archivo { flex: 1 1 45%; min-height: 44px; font-size: 14px; }
+.gal-barra .boton:disabled { opacity: 0.45; }
+.gal-rejilla { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding-bottom: 12px; }
+.gal-tile { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 14px; background: var(--panel); box-shadow: var(--sombra); }
+.gal-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gal-tile.elegida { outline: 3px solid var(--acento); outline-offset: -3px; }
+.gal-archivo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; height: 100%; color: var(--acento); padding: 6px; }
+.gal-archivo svg { width: 28px; height: 28px; }
+.gal-archivo small { font-size: 11px; color: var(--texto-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.gal-origen { position: absolute; left: 4px; bottom: 4px; max-width: calc(100% - 8px); padding: 1px 6px; border-radius: 999px; background: rgba(34, 28, 53, 0.7); color: #fff; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gal-ok { position: absolute; right: 4px; top: 4px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--ok); color: #fff; font-size: 13px; font-weight: 700; }

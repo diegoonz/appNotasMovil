@@ -1,10 +1,11 @@
-// Copia de seguridad: toda la base de datos a un .json y vuelta. Las fotos y los bytes cifrados van
-// en base64; las contraseñas salen y entran CIFRADAS. Importar nunca borra: añade lo que falta.
+// Copia de seguridad: toda la base de datos a un .json y vuelta. Los bytes cifrados van en base64 y las
+// contraseñas salen y entran CIFRADAS. Las fotos y vídeos NO van aquí (pesan demasiado): van en el ZIP
+// de la Galería. Importar nunca borra: añade lo que falta.
 import { listar, guardar } from './db.js';
 import { urlSegura } from './claude/datos.js';
 import { comprobar, metaValida, registroValido } from './claves/datos.js';
 
-const ALMACENES = ['agenda', 'notas', 'recordatorios', 'perris', 'compras', 'ia', 'claude', 'claves'];
+const ALMACENES = ['agenda', 'notas', 'recordatorios', 'perris', 'compras', 'ia', 'bandeja', 'claude', 'claves'];
 
 function aBase64(bytes) {
   let binario = '';
@@ -13,9 +14,11 @@ function aBase64(bytes) {
 }
 const deBase64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
 
-async function codificar(registro) {
+/** `sinMedios`: al exportar, las fotos y archivos (Blob) se dejan fuera; el resto se codifica igual. */
+async function codificar(registro, sinMedios = false) {
   const salida = {};
   for (const [k, v] of Object.entries(registro)) {
+    if (v instanceof Blob && sinMedios) continue;
     if (v instanceof Blob) salida[k] = { $blob: v.type, b64: aBase64(new Uint8Array(await v.arrayBuffer())) };
     else if (v instanceof Uint8Array) salida[k] = { $bytes: aBase64(v) };
     else salida[k] = v;
@@ -43,8 +46,8 @@ function descodificar(registro) {
 
 export async function exportar() {
   const almacenes = {};
-  for (const a of [...ALMACENES, 'claves_meta']) almacenes[a] = await Promise.all((await listar(a)).map(codificar));
-  return { app: 'appNotasMovil', version: 1, creada: new Date().toISOString(), almacenes };
+  for (const a of [...ALMACENES, 'claves_meta']) almacenes[a] = await Promise.all((await listar(a)).map((r) => codificar(r, true)));
+  return { app: 'appNotasMovil', version: 1, creada: new Date().toISOString(), sinMedios: true, almacenes };
 }
 
 /** Texto estable de un registro, sin id, uid ni mod (cambian de un dispositivo a otro), para saber si ya lo tenemos. */

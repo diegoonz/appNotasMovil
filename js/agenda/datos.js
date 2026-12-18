@@ -1,40 +1,68 @@
-// Acceso a los datos de la Agenda. Cada línea apuntada es un registro con su propio tick.
+// Acceso a los datos de la Agenda. Cada apunte es un registro con su propio tick. Tipos (ver analizar.js):
+//   { id, fecha, tipo:'hora',   texto, hora:'HH:MM' o 'HH:MM – HH:MM', hecho, orden }
+//   { id, fecha, tipo:'suelta', texto, hecho, orden }
+//   { id, fecha, tipo:'lista',  texto:'Lista de tareas', items:[{ texto, hecho, sub:[] }], hecho, orden }
+//   (los apuntes antiguos no tienen `tipo`: ver tipoDe() en analizar.js)
 import { listarPor, listarRango, guardar, borrar } from '../db.js';
 import { aplicar } from '../adjuntos.js';
+import { analizar, minutosDe, tipoDe } from './analizar.js';
+
+export { tipoDe };
 
 const ALMACEN = 'agenda';
 let contador = 0;
 const nuevoOrden = () => Date.now() * 1000 + (contador++ % 1000);   // orden estable aunque se creen varios a la vez
 
-/** Quita viñetas del principio ("- ", "• ") y espacios. */
-const limpiarLinea = (l) => l.replace(/^\s*[-•*]\s+/, '').trim();
+/** Divide un texto en líneas útiles (sin vacías, sin viñetas). Se usa para lo que no es lista ni hora. */
+export const dividir = (texto) => analizar(texto).map((a) => a.texto);
 
-/** Divide un texto en líneas útiles (sin vacías). */
-export const dividir = (texto) => texto.split(/\r?\n/).map(limpiarLinea).filter(Boolean);
+/** Una lista está hecha cuando lo están todas sus tareas. */
+const listaHecha = (items) => items.length > 0 && items.every((i) => i.hecho);
 
 export async function itemsDia(fecha) {
   const items = await listarPor(ALMACEN, 'fecha', fecha);
   return items.sort((a, b) => a.orden - b.orden);
 }
 
-/** Cada línea del texto pasa a ser un apunte. La hora (opcional) va al primero. */
+/**
+ * Guarda lo escrito. Cada parte del texto pasa a ser un apunte del tipo que le toca (hora, suelta o lista).
+ * `hora` (la del reloj de la caja) se aplica al primer apunte si no trae una hora propia.
+ */
 export async function anadir(fecha, texto, hora = null, adjunto = null) {
-  const lineas = dividir(texto);
-  if (!lineas.length && adjunto) lineas.push(adjunto.archivoNombre || 'Foto');   // solo adjunto: el apunte lleva su nombre
-  for (const [i, linea] of lineas.entries()) {
-    const r = { fecha, texto: linea, hora: i === 0 ? hora : null, hecho: false, orden: nuevoOrden() };
+  const partes = analizar(texto);
+  if (!partes.length && adjunto) partes.push({ tipo: 'suelta', texto: adjunto.archivoNombre || 'Foto' });   // solo adjunto
+  if (partes[0] && hora && partes[0].tipo !== 'lista' && !partes[0].hora) {
+    partes[0] = { ...partes[0], tipo: 'hora', hora };
+  }
+  for (const [i, p] of partes.entries()) {
+    const r = { fecha, tipo: p.tipo, texto: p.texto, orden: nuevoOrden() };
+    if (p.tipo === 'hora') r.hora = p.hora;
+    if (p.tipo === 'lista') { r.items = p.items; r.hecho = false; }
+    else r.hecho = false;
     if (i === 0) aplicar(r, adjunto);
     await guardar(ALMACEN, r);
   }
-  return lineas.length;
+  return partes.length;
 }
 
-export const actualizar = (item) => guardar(ALMACEN, item);
+export const actualizar = (item) => {
+  if (tipoDe(item) === 'lista') item.hecho = listaHecha(item.items);
+  return guardar(ALMACEN, item);
+};
 export const quitar = (id) => borrar(ALMACEN, id);
 export const restaurar = (item) => guardar(ALMACEN, item);       // mismo id: lo vuelve a crear
 
 export function mover(item, nuevaFecha) {
   return guardar(ALMACEN, { ...item, fecha: nuevaFecha, orden: nuevoOrden() });
+}
+
+/** Ordena para pintar: primero las horas (de la más temprana), luego las sueltas y al final las listas. */
+export function agrupar(items) {
+  const horas = items.filter((i) => tipoDe(i) === 'hora')
+    .sort((a, b) => minutosDe(a.hora) - minutosDe(b.hora) || a.orden - b.orden);
+  const sueltas = items.filter((i) => tipoDe(i) === 'suelta');
+  const listas = items.filter((i) => tipoDe(i) === 'lista');
+  return { horas, sueltas, listas };
 }
 
 /** { 'YYYY-MM-DD': { total, hechas } } entre dos fechas (ambas incluidas). */

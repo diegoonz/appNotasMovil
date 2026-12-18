@@ -37,7 +37,7 @@ export default {
   id: 'claves',
   titulo: 'Contraseñas',
   icono: 'claves',
-  padre: 'mas',
+  padre: 'menu',
   montar(el) {
     let clave = null;                       // CryptoKey mientras está abierto
     let ultimoToque = 0;

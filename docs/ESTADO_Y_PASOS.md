@@ -1,6 +1,14 @@
 ﻿# Estado y pasos · appNotasMovil
 
-## Estado (16-12-2026)
+## Estado (18-12-2026, CACHE_VERSION 37, sin commit ni despliegue)
+- Agenda por tipos (`js/agenda/analizar.js`): hora (rojo, arriba), sueltas (recuadro ámbar) y «Lista de tareas:» (botón verde azulado). Lo hecho, gris sin tick.
+- Menú de Más arriba a la derecha: Pegar y guardar, Sincronización, Copia de seguridad, Contraseña. Barra: Agenda, Compras, Notas, Perris, Claude, Recordatorios.
+- Pegar y guardar (`bandeja`, BD v7): lo compartido llega aquí; «Copiar» enciende la barra morada «Pegar».
+- Adjuntos: fotos y vídeos de la galería (hasta 60 MB; el servidor de sincronización admite 64 MB por archivo tras desplegar `sync.js`).
+- Recordatorios: sin código de activación ni avisos propios; los avisa Recordatorios de Apple.
+- Pendiente: desplegar `servidor/sync.js` en el VPS (almacén `bandeja`, 64 MB) tras la revisión de Diego; probar en iPhone.
+
+## Estado anterior (16-12-2026)
 - CACHE_VERSION 35: se puede adjuntar una foto o un archivo (hasta 15 MB) en Agenda, Compras, Notas, Claude, Recordatorios y Perris, con el clip o pegando. La copia de seguridad los incluye. Antes de migrar la BD se hace un respaldo interno.
 
 ## Estado anterior (14-12-2026)

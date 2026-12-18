@@ -1,10 +1,9 @@
 // Punto de entrada: registra las secciones, arranca el router y el service worker.
-import { iniciarRouter, volverSeccion, irA, refrescar } from './router.js';
-import { renovar, sincronizar } from './avisos.js';
+import { iniciarRouter, volverSeccion, refrescar } from './router.js';
 import { iniciarSync } from './sync.js';
 import sincronizacion from './vistas/sincronizacion.js';
 import claude from './vistas/claude.js';
-import mas from './vistas/mas.js';
+import pegar from './vistas/pegar.js';
 import importar from './vistas/importar.js';
 import claves from './vistas/claves.js';
 import copia from './vistas/copia.js';
@@ -12,18 +11,20 @@ import { atenderEnlace } from './compartir.js';
 import agenda from './vistas/agenda.js';
 import compras from './vistas/compras.js';
 import notas from './vistas/notas.js';
-import recordatorios from './vistas/recordatorios.js';
+import galeria from './vistas/galeria.js';
 import perris from './vistas/perris.js';
 
 import { pedirPersistencia } from './db.js';
 import { migrarClaude } from './migracion.js';
 import { atras } from './atras.js';
+import { iniciarMenu } from './menu.js';
+import { iniciarBarraPegar } from './barra-pegar.js';
 
 pedirPersistencia();   // pide a iOS que no borre los datos guardados
 
-// El orden de este array es el orden de la barra inferior
-// Las que tienen `padre: 'mas'` no salen en la barra: se abren desde Más.
-const SECCIONES = [agenda, compras, notas, claude, mas, recordatorios, perris, importar, claves, sincronizacion, copia];
+// El orden de este array es el orden de la barra inferior (las que tienen `padre: 'menu'` no salen en ella:
+// se abren desde el botón de arriba a la derecha, ver menu.js).
+const SECCIONES = [agenda, compras, notas, perris, claude, galeria, pegar, importar, claves, sincronizacion, copia];
 
 // La sección Claude se retiró: sus mensajes pasan a una nota antes de abrir Notas
 // atenderEnlace guarda lo que llegue en la URL (?destino=…) antes de pintar la primera pantalla
@@ -123,13 +124,9 @@ document.addEventListener('dblclick', (e) => { if (!esCampo(e.target)) e.prevent
   document.addEventListener('touchcancel', () => { ini = null; }, { passive: true });
 }
 
-// ---- Avisos ----
-// Se ponen al día al abrir, al volver a la app y al recuperar la conexión
-renovar();
-document.addEventListener('visibilitychange', () => { if (!document.hidden) sincronizar(); });
-window.addEventListener('online', () => sincronizar());
-// Tocar una notificación con la app ya abierta
-navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.ir === 'recordatorios') irA('recordatorios'); });
+// ---- Menú de arriba a la derecha y barra «Pegar» ----
+iniciarMenu();
+iniciarBarraPegar();
 
 // ---- Sincronización con los otros dispositivos ----
 // Lo que llega de fuera se pinta al momento, salvo si estás escribiendo: entonces, al dejar el campo
@@ -143,7 +140,6 @@ function pintarRemotos() {
 }
 window.addEventListener('datos-remotos', (e) => {
   for (const a of e.detail.almacenes) porPintar.add(a);
-  if (e.detail.almacenes.includes('recordatorios')) sincronizar();      // los avisos de este dispositivo, al día
   pintarRemotos();
 });
 document.addEventListener('focusout', () => setTimeout(pintarRemotos, 300));

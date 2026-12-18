@@ -1,6 +1,7 @@
 // Lo que llega de fuera: el Atajo de iOS («Guardar en Notas») o el portapapeles.
 //
-//   ?destino=claude|compras|notas&texto=...&url=...     guarda el elemento al abrir
+//   ?destino=bandeja&texto=...&url=...                  guarda en Más → Pegar y guardar (lo normal)
+//   ?destino=claude|compras|notas&texto=...&url=...     guarda directamente en esa sección
 //   ?destino=...&pegar=imagen                           enseña el botón «Pegar imagen»
 //   portapapeles que empieza por «appnotas:compras»     va directo a esa sección
 //
@@ -11,9 +12,12 @@ import { reducir } from './imagenes.js';
 import * as claude from './claude/datos.js';
 import * as notas from './notas/datos.js';
 import * as compras from './compras/datos.js';
+import * as bandeja from './bandeja/datos.js';
 
-const DESTINOS = { claude: 'Claude', compras: 'Compras', notas: 'Notas' };
-const PREFIJO = /^\s*appnotas:(claude|compras|notas)[ \t]*(?:\r?\n|$)/i;
+const DESTINOS = { bandeja: 'Pegar y guardar', compras: 'Compras', notas: 'Notas', claude: 'Claude' };
+const PREFIJO = /^\s*appnotas:(bandeja|claude|compras|notas)[ \t]*(?:\r?\n|$)/i;
+/** Sección que se abre para ver lo guardado (la bandeja es la sección «pegar», dentro de Más). */
+const seccionDe = (destino) => (destino === 'bandeja' ? 'pegar' : destino);
 
 // Cualquier enlace puede traer ?destino=…: se guarda solo (es lo que hace cómodo el Atajo), pero con
 // tope de tamaño y con «Deshacer» a la vista.
@@ -24,6 +28,7 @@ async function guardarEn(destino, { texto = '', url = '', imagen = null }) {
   const enlace = url ? claude.urlSegura(url) : null;
   const junto = [texto.trim(), enlace && !texto.includes(url) ? enlace : ''].filter(Boolean).join('\n');
   if (!junto && !imagen) return null;
+  if (destino === 'bandeja') { const x = await bandeja.crear({ texto: junto, adjunto: imagen ? { imagen } : null }); return () => bandeja.quitar(x.id); }
   if (destino === 'claude') { const x = await claude.crear({ texto: junto, imagen }); return () => claude.quitar(x.id); }
   if (destino === 'notas') { const x = await notas.crear(junto || 'Foto', imagen); return () => notas.quitar(x.id); }
   if (imagen) { const x = await compras.crear(compras.dividir(junto).join(' ') || 'Foto', imagen); return () => compras.quitar(x.id); }
@@ -40,7 +45,7 @@ async function guardarEn(destino, { texto = '', url = '', imagen = null }) {
 
 function avisar(destino, deshacer) {
   if (!deshacer) { toast('Ya estaba en la lista'); return; }
-  toast(`Guardado en ${DESTINOS[destino]}`, { texto: 'Deshacer', fn: async () => { await deshacer(); irA(destino); } });
+  toast(`Guardado en ${DESTINOS[destino]}`, { texto: 'Deshacer', fn: async () => { await deshacer(); irA(seccionDe(destino)); } });
 }
 
 async function leerPortapapeles() {
@@ -58,7 +63,7 @@ async function leerPortapapeles() {
 async function guardarYEnsenar(destino, datos) {
   try {
     const deshacer = await guardarEn(destino, datos);
-    irA(destino);
+    irA(seccionDe(destino));
     avisar(destino, deshacer);
   } catch (e) {
     console.error(e);
@@ -107,7 +112,7 @@ export async function atenderEnlace() {
   const texto = (p.get('texto') ?? '').slice(0, MAX_ENLACE);
   const url = (p.get('url') ?? '').slice(0, MAX_ENLACE);
   // Se limpia la URL ANTES de guardar: si la app se recarga, no se guarda dos veces
-  history.replaceState(null, '', `${location.pathname}#${destino}`);
+  history.replaceState(null, '', `${location.pathname}#${seccionDe(destino)}`);
   if (p.get('pegar') === 'imagen') { avisoPegarImagen(destino, texto, url); return; }
   const deshacer = await guardarEn(destino, { texto, url });
   if (deshacer || (destino === 'compras' && texto.trim())) avisar(destino, deshacer);   // repetido: se avisa

@@ -31,7 +31,7 @@ export default {
   id: 'importar',
   titulo: 'Importar',
   icono: 'importar',
-  padre: 'mas',
+  padre: 'menu',
   montar(el) {
     let origen = 'whatsapp';
     let destino = 'notas';

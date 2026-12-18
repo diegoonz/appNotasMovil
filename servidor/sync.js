@@ -5,13 +5,13 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, existsSync, statSync, readdirSync, unlinkSync, createReadStream, renameSync, writeFileSync } from 'node:fs';
 
-const ALMACENES = new Set(['agenda', 'notas', 'recordatorios', 'perris', 'compras', 'ia', 'claves', 'claves_meta']);
+const ALMACENES = new Set(['agenda', 'notas', 'recordatorios', 'perris', 'compras', 'ia', 'bandeja', 'claves', 'claves_meta']);
 const RE_UID = /^[\w-]{1,64}$/;
 const RE_SHA = /^[a-f0-9]{64}$/;
 const MAX_REGISTRO = 256 * 1024;            // bytes de JSON por registro (las fotos no cuentan: van aparte)
 const MAX_SUBIDA = 4 * 1024 * 1024;         // bytes por petición de /sync/subir
 const MAX_CAMBIOS = 500;                    // registros por petición
-const MAX_BLOB = 16 * 1024 * 1024;
+const MAX_BLOB = 64 * 1024 * 1024;     // vídeos de la galería: hasta 60 MB
 const COPIAS = 7;
 
 export function crearSync(db, carpeta, { cuotaMb = 2048 } = {}) {

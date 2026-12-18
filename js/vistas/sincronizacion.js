@@ -71,7 +71,9 @@ export default {
         campo.value = '';
         toast('Sincronización activada');
       } catch (err) {
-        toast(err.estado === 401 ? 'Código incorrecto' : err.message === 'Ese código no es válido' ? err.message : 'No se pudo conectar con el servidor');
+        // El detalle técnico (sin el token) ayuda a saber si es red, CORS o el código
+        const detalle = err.estado ? '' : ` (${String(err.name || 'Error')}: ${String(err.message || '').slice(0, 80)})`;
+        toast(err.estado === 401 ? 'Código incorrecto' : err.message === 'Ese código no es válido' ? err.message : `No se pudo conectar con el servidor${detalle}`);
       }
       botonActivar.disabled = false;
       usarAvisos.disabled = false;

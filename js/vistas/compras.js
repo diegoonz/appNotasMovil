@@ -47,7 +47,24 @@ export default {
 
     el.append(cab, zona, barra, caja);
 
+    // Mientras hay un calendario de «Editar día» abierto no se reconstruye la lista: si llega un cambio
+    // de sincronización, el input se quitaría, iOS cerraría el selector y guardaría hoy sin querer.
+    let calendarioAbierto = false;
+    let temporizadorCalendario = null;
+    function abrirCalendario() {
+      calendarioAbierto = true;
+      clearTimeout(temporizadorCalendario);
+      temporizadorCalendario = setTimeout(cerrarCalendario, 120000);   // por si iOS no avisa al cerrar
+    }
+    function cerrarCalendario() {
+      if (!calendarioAbierto) return;
+      calendarioAbierto = false;
+      clearTimeout(temporizadorCalendario);
+      recargar();                                                     // aplica lo que haya llegado mientras tanto
+    }
+
     async function recargar() {
+      if (calendarioAbierto) return;
       const mia = ++version;
       const r = await datos.listarTodo();
       if (mia !== version) return;
@@ -101,8 +118,15 @@ export default {
       calendario.className = 'compra-calendario';
       calendario.value = c.diaEstimado ?? '';
       calendario.setAttribute('aria-label', 'Día estimado de compra');
+      calendario.addEventListener('pointerdown', abrirCalendario);
+      calendario.addEventListener('focus', abrirCalendario);
+      calendario.addEventListener('blur', cerrarCalendario);
       calendario.addEventListener('change', async () => {
-        c.diaEstimado = calendario.value || null;
+        const nuevo = calendario.value || null;
+        calendarioAbierto = false;
+        clearTimeout(temporizadorCalendario);
+        if (nuevo === (c.diaEstimado ?? null)) return recargar();   // sin cambios reales: no se guarda nada
+        c.diaEstimado = nuevo;
         await datos.actualizar(c);
         recargar();
       });
@@ -113,7 +137,7 @@ export default {
       papelera.setAttribute('aria-label', 'Borrar');
       papelera.innerHTML = iconos.papelera;
       papelera.addEventListener('click', () => borrar(c));
-      acciones.append(dia, calendario, papelera);
+      acciones.append(dia, papelera);   // el calendario va dentro del label «dia», no suelto (si no, tapa toda la fila)
 
       li.append(tick, bloque, acciones);
       return li;

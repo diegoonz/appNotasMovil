@@ -1,14 +1,14 @@
 ﻿# Estado y pasos · appNotasMovil
 
-## Estado (18-12-2026, CACHE_VERSION 40, subido a `origin/main`; servidor de sincronización pendiente de desplegar)
-- CACHE_VERSION 40: «Editar día» de Compras abre el calendario en iPhone (el selector cubre el botón).
+## Estado (18-12-2026, CACHE_VERSION 41, subido a `origin/main`; servidor de sincronización desplegado en el VPS)
+- CACHE_VERSION 41: «Editar día» de Compras: el calendario ya no tapa la fila, no se reconstruye mientras está abierto y no guarda si la fecha no cambia. Falta probarlo en iPhone.
 - Agenda por tipos (`js/agenda/analizar.js`): hora (rojo, arriba), sueltas (recuadro ámbar) y «Lista de tareas:» (botón verde azulado). Lo hecho, gris sin tick.
 - Menú de Más arriba a la derecha: Pegar y guardar, Sincronización, Copia de seguridad, Contraseña. Barra: Agenda, Compras, Notas, Perris, Claude, Recordatorios.
 - Pegar y guardar (`bandeja`, BD v7): lo compartido llega aquí; «Copiar» enciende la barra morada «Pegar».
 - Adjuntos: fotos y vídeos de la galería (hasta 60 MB; el servidor de sincronización admite 64 MB por archivo tras desplegar `sync.js`).
 - Recordatorios: sin código de activación ni avisos propios; los avisa Recordatorios de Apple.
 - Compras: Editar día y papelera; Notas: negrita, subrayado y título automático; Perris: formulario a pantalla completa con iconos.
-- Pendiente (necesita OK de Diego): desplegar `servidor/sync.js` en el VPS (almacén `bandeja`) y probar en iPhone.
+- Servidor de sincronización: `servidor/sync.js` ya está en `/opt/avisos` del VPS (idéntico al repo, rutas `/sync/…` responden con token). Pendiente: probar en iPhone y en el PC.
 
 ## Estado anterior (16-12-2026)
 - CACHE_VERSION 35: se puede adjuntar una foto o un archivo (hasta 15 MB) en Agenda, Compras, Notas, Claude, Recordatorios y Perris, con el clip o pegando. La copia de seguridad los incluye. Antes de migrar la BD se hace un respaldo interno.

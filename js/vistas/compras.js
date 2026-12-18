@@ -42,6 +42,8 @@ export default {
     texto.placeholder = 'Añadir a la lista…';
     const enviar = caja.querySelector('.enviar');
     const adjuntar = caja.querySelector('.adjuntar');
+    // El «+» no debe quitar el foco de la caja: si no, el teclado se cierra y se vuelve a abrir (parpadeo)
+    for (const evento of ['pointerdown', 'mousedown']) enviar.addEventListener(evento, (e) => e.preventDefault());
 
     el.append(cab, zona, barra, caja);
 
@@ -74,9 +76,45 @@ export default {
       cuerpo.addEventListener('click', () => opciones(c));
       pulsacionLarga(cuerpo, () => opciones(c));
 
-      li.append(tick, cuerpo);
+      const bloque = document.createElement('div');
+      bloque.className = 'compra-bloque';
+      bloque.append(cuerpo);
+      if (c.diaEstimado) {
+        const d = document.createElement('span');
+        d.className = 'compra-dia';
+        d.textContent = textoDia(c.diaEstimado);
+        bloque.append(d);
+      }
+
+      // A la derecha: «Editar día» (calendario), foto si la hay y la papelera
+      const acciones = document.createElement('div');
+      acciones.className = 'compra-acciones';
       const mini = botonAdjunto(c, 'compra-mini');
-      if (mini) li.append(mini);
+      if (mini) acciones.append(mini);
+      const dia = document.createElement('button');
+      dia.type = 'button';
+      dia.className = 'compra-editar-dia';
+      dia.textContent = 'Editar día';
+      const calendario = document.createElement('input');
+      calendario.type = 'date';
+      calendario.className = 'compra-calendario';
+      calendario.value = c.diaEstimado ?? '';
+      calendario.setAttribute('aria-label', 'Día estimado de compra');
+      dia.addEventListener('click', () => { try { calendario.showPicker(); } catch { calendario.click(); } });
+      calendario.addEventListener('change', async () => {
+        c.diaEstimado = calendario.value || null;
+        await datos.actualizar(c);
+        recargar();
+      });
+      const papelera = document.createElement('button');
+      papelera.type = 'button';
+      papelera.className = 'compra-papelera';
+      papelera.setAttribute('aria-label', 'Borrar');
+      papelera.innerHTML = iconos.papelera;
+      papelera.addEventListener('click', () => borrar(c));
+      acciones.append(dia, calendario, papelera);
+
+      li.append(tick, bloque, acciones);
       return li;
     }
 
@@ -134,6 +172,13 @@ export default {
       zona.replaceChildren(...partes);
     }
 
+    /** «18-12-2026 · Viernes» (formato DD-MM-YYYY, como lo quiere Diego). */
+    function textoDia(iso) {
+      const [y, m, d] = iso.split('-');
+      const dia = new Date(Number(y), Number(m) - 1, Number(d)).toLocaleDateString('es-ES', { weekday: 'long' });
+      return `${d}-${m}-${y} · ${dia.charAt(0).toUpperCase()}${dia.slice(1)}`;
+    }
+
     // ---------- Acciones ----------
     async function marcar(c) {
       // Primero se ve el cambio (sin esperar a la base de datos) y luego se guarda
@@ -157,7 +202,8 @@ export default {
 
     function opciones(c) {
       hoja(c.texto, [
-        { texto: 'Editar', fn: () => empezarEdicion(c) },
+        { texto: 'Cambiar texto', fn: () => empezarEdicion(c) },
+        ...(c.diaEstimado ? [{ texto: 'Quitar día estimado', fn: async () => { c.diaEstimado = null; await datos.actualizar(c); recargar(); } }] : []),
         ...(tieneAdjunto(c) ? [{ texto: 'Quitar adjunto', fn: async () => { aplicar(c, null); await datos.actualizar(c); recargar(); } }] : []),
         { texto: 'Borrar', peligro: true, fn: () => borrar(c) },
       ]);

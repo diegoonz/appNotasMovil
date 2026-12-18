@@ -1,5 +1,6 @@
-// Editor de una nota: pantalla completa encima de la lista, un único <textarea>,
-// guardado automático y botón atrás del sistema (history) además del botón de la cabecera.
+// Editor de una nota: pantalla completa encima de la lista, con un área de texto con formato
+// (negrita y subrayado), guardado automático y botón atrás del sistema (history) además del de la cabecera.
+// La primera línea se ve como título (ver CSS: ::first-line).
 import { iconos } from '../icons.js';
 import { hoja, toast } from '../ui.js';
 import { apilar } from '../atras.js';
@@ -25,6 +26,17 @@ export async function copiar(texto) {
   toast('Copiado');
 }
 
+/** Pone en el área el contenido guardado: con formato si lo tiene; si no, el texto plano, línea a línea. */
+function cargar(area, nota) {
+  area.replaceChildren();
+  if (nota?.html) { area.innerHTML = datos.limpiarHtml(nota.html); return; }
+  for (const linea of String(nota?.texto ?? '').split(/\r?\n/)) {
+    const d = document.createElement('div');
+    if (linea) d.textContent = linea; else d.append(document.createElement('br'));   // textContent: nunca HTML
+    area.append(d);
+  }
+}
+
 /**
  * Abre el editor. `nota` = nota existente, o null para una nueva (que no se crea
  * en la base de datos hasta que se escribe algo).
@@ -32,7 +44,7 @@ export async function copiar(texto) {
  */
 export function abrirEditor(raiz, { nota = null, alCerrar, alCambiar }) {
   let actual = nota;
-  let guardado = nota?.texto ?? '';
+  let guardado = nota ? `${nota.texto}\u0000${nota.html ?? ''}` : '';
   let temporizador;
   let cola = Promise.resolve();        // los guardados van uno detrás de otro
   let cerrado = false;
@@ -46,21 +58,36 @@ export function abrirEditor(raiz, { nota = null, alCerrar, alCambiar }) {
   cab.innerHTML = `
     <button class="atras" type="button" aria-label="Atrás">${iconos.izquierda}<span>Atrás</span></button>
     <span class="nota-relleno"></span>
+    <button class="icono-btn nota-formato" type="button" data-cmd="bold" aria-label="Negrita"><b>N</b></button>
+    <button class="icono-btn nota-formato" type="button" data-cmd="underline" aria-label="Subrayado"><u>S</u></button>
     <button class="icono-btn" type="button" aria-label="Adjuntar foto o archivo">${iconos.clip}</button>
     <button class="icono-btn" type="button" aria-label="Más opciones">${iconos.puntos}</button>`;
-  const [btnAtras, btnClip, btnMenu] = cab.querySelectorAll('button');
+  const btnAtras = cab.querySelector('.atras');
+  const botonesFormato = [...cab.querySelectorAll('.nota-formato')];
+  const btnClip = cab.querySelector('[aria-label="Adjuntar foto o archivo"]');
+  const btnMenu = cab.querySelector('[aria-label="Más opciones"]');
 
   const estado = document.createElement('p');
   estado.className = 'nota-estado';
   estado.setAttribute('aria-live', 'polite');
   estado.textContent = nota ? 'Guardado' : '';
 
-  const area = document.createElement('textarea');
+  // contenteditable: el formato se guarda aparte (html); el texto sin formato sale de innerText
+  const area = document.createElement('div');
   area.className = 'nota-area';
+  area.contentEditable = 'true';
+  area.setAttribute('role', 'textbox');
+  area.setAttribute('aria-multiline', 'true');
   area.setAttribute('aria-label', 'Texto de la nota');
   area.setAttribute('autocapitalize', 'sentences');
-  area.placeholder = 'Empieza a escribir…';
-  area.value = guardado;                // .value: el texto nunca se interpreta como HTML
+  area.spellcheck = true;
+  area.dataset.placeholder = 'Empieza a escribir…';
+  cargar(area, nota);
+
+  const leerTexto = () => area.innerText.replace(/\n$/, '');
+  const leerHtml = () => datos.limpiarHtml(area.innerHTML);
+  const firma = () => `${leerTexto()}\u0000${leerHtml()}`;
+  if (nota) guardado = firma();          // lo cargado tal cual: abrir y cerrar no cambia la fecha de edición
 
   const zonaAdjunto = document.createElement('div');
   zonaAdjunto.className = 'nota-adjunto';
@@ -76,6 +103,24 @@ export function abrirEditor(raiz, { nota = null, alCerrar, alCambiar }) {
   const mostrar = (t) => { estado.textContent = t; };
   pintarAdjunto();
 
+  // ---------- Formato: negrita y subrayado sobre lo seleccionado ----------
+  // El toque no debe quitar la selección del texto: por eso se cancela el mousedown
+  for (const b of botonesFormato) {
+    b.addEventListener('mousedown', (e) => e.preventDefault());
+    b.addEventListener('click', () => {
+      area.focus();
+      document.execCommand(b.dataset.cmd, false);
+      area.dispatchEvent(new Event('input'));
+    });
+  }
+
+  // Pegar: solo texto plano (lo que venga de una web no trae sus estilos). Con archivo lo gestiona adjuntos.
+  area.addEventListener('paste', (e) => {
+    if (e.clipboardData?.files?.length) return;
+    e.preventDefault();
+    document.execCommand('insertText', false, e.clipboardData?.getData('text/plain') ?? '');
+  });
+
   // ---------- Adjuntar (clip o pegar una foto/archivo en el texto) ----------
   controlAdjunto({
     boton: btnClip, area,
@@ -84,7 +129,7 @@ export function abrirEditor(raiz, { nota = null, alCerrar, alCambiar }) {
       cola = cola.then(async () => {
         if (borrada) return;
         if (actual) { aplicar(actual, adj); actual.editada = Date.now(); await datos.guardarNota(actual); }   // el texto lo guarda guardarAhora
-        else { const t = area.value; actual = await datos.crear(t, adj); guardado = t; }
+        else { const t = leerTexto(); const h = leerHtml(); actual = await datos.crear(t, adj, h); guardado = firma(); }
         pintarAdjunto();
         mostrar('Guardado');
       }).catch((e) => { console.error('No se pudo adjuntar', e); mostrar('Error al guardar'); });
@@ -94,22 +139,24 @@ export function abrirEditor(raiz, { nota = null, alCerrar, alCambiar }) {
   // ---------- Guardado ----------
   function guardarAhora() {
     clearTimeout(temporizador);
-    const texto = area.value;
-    if (borrada || texto === guardado) return cola;
+    const texto = leerTexto();
+    const html = leerHtml();
+    const clave = `${texto}\u0000${html}`;
+    if (borrada || clave === guardado) return cola;
     if (!actual && !texto.trim()) return cola;          // nota nueva todavía en blanco: no se crea
-    guardado = texto;
+    guardado = clave;
     cola = cola.then(async () => {
       if (borrada) return;
-      if (actual) await datos.actualizar(actual, texto);
-      else actual = await datos.crear(texto);
-      if (area.value === guardado) { datos.soltarRescate(); mostrar('Guardado'); }
+      if (actual) await datos.actualizar(actual, texto, html);
+      else actual = await datos.crear(texto, null, html);
+      if (firma() === guardado) { datos.soltarRescate(); mostrar('Guardado'); }
     }).catch((e) => { console.error('No se pudo guardar la nota', e); mostrar('Error al guardar'); });
     return cola;
   }
 
   area.addEventListener('input', () => {
     mostrar('Guardando…');
-    datos.apuntarRescate(actual?.id ?? null, area.value);
+    datos.apuntarRescate(actual?.id ?? null, leerTexto(), leerHtml());
     clearTimeout(temporizador);
     temporizador = setTimeout(guardarAhora, ESPERA_GUARDADO);
   });
@@ -126,7 +173,7 @@ export function abrirEditor(raiz, { nota = null, alCerrar, alCambiar }) {
     window.removeEventListener('popstate', terminar);
     window.removeEventListener('pagehide', guardarAhora);
     document.removeEventListener('visibilitychange', alOcultar);
-    const vacia = !area.value.trim();
+    const vacia = !leerTexto().trim();
     editor.remove();                                    // la pantalla se cierra al instante
     document.body.classList.remove('editando-nota');
     await guardarAhora();
@@ -158,7 +205,7 @@ export function abrirEditor(raiz, { nota = null, alCerrar, alCambiar }) {
 
   btnMenu.addEventListener('click', () => {
     const opciones = [];
-    if (area.value.trim()) {
+    if (leerTexto().trim()) {
       opciones.push({
         texto: actual?.fijada ? 'Desfijar' : 'Fijar',
         fn: async () => {
@@ -167,13 +214,13 @@ export function abrirEditor(raiz, { nota = null, alCerrar, alCambiar }) {
           if (actual) { await datos.fijar(actual); toast(actual.fijada ? 'Nota fijada' : 'Nota desfijada'); }
         },
       });
-      opciones.push({ texto: 'Copiar todo', fn: () => copiar(area.value) });
+      opciones.push({ texto: 'Copiar todo', fn: () => copiar(leerTexto()) });
     }
     if (actual && tieneAdjunto(actual)) {
       opciones.push({ texto: 'Quitar adjunto', fn: async () => { await cola; aplicar(actual, null); await datos.guardarNota(actual); pintarAdjunto(); } });
     }
     opciones.push({ texto: 'Borrar', peligro: true, fn: borrarNota });
-    hoja(datos.titulo(area.value) || 'Nota nueva', opciones);
+    hoja(datos.titulo(leerTexto()) || 'Nota nueva', opciones);
   });
 
   // Una nota nueva se abre con el teclado: focus() síncrono, dentro del toque que la abrió

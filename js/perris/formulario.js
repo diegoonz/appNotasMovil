@@ -4,6 +4,7 @@
 import { apilar } from '../atras.js';
 import { limpiarNombre, clavePersona, parseCentimos } from './datos.js';
 import { filaAdjunto } from '../adjuntos.js';
+import { iconos } from '../icons.js';
 
 /**
  * @param {HTMLElement} el   pantalla donde se monta
@@ -26,10 +27,14 @@ export function abrirFormulario(el, o) {
   panel.className = 'perris-panel';
   panel.noValidate = true;
 
+  // Cabecera: título a la izquierda; a la derecha, guardar y salir, solo con iconos
+  const barra = document.createElement('div');
+  barra.className = 'perris-barra';
   const titulo = document.createElement('p');
-  titulo.className = 'hoja-titulo';
+  titulo.className = 'perris-titulo';
   titulo.textContent = o.titulo;
-  panel.append(titulo);
+  barra.append(titulo);
+  panel.append(barra);
 
   /** Campo con etiqueta y su sitio para el error. */
   function campo(etiqueta, input) {
@@ -91,17 +96,18 @@ export function abrirFormulario(el, o) {
   const marcarTipo = () => botonesTipo.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tipo === tipo)));
   marcarTipo();
 
-  const acciones = document.createElement('div');
-  acciones.className = 'perris-acciones';
-  const cancelar = Object.assign(document.createElement('button'), { type: 'button', className: 'cancelar', textContent: 'Cancelar' });
-  const guardar = Object.assign(document.createElement('button'), { type: 'submit', className: 'guardar', textContent: o.boton ?? 'Guardar' });
-  acciones.append(cancelar, guardar);
+  const cancelar = Object.assign(document.createElement('button'), { type: 'button', className: 'perris-icono salir' });
+  cancelar.innerHTML = iconos.cerrar;
+  cancelar.setAttribute('aria-label', 'Salir sin guardar');
+  const guardar = Object.assign(document.createElement('button'), { type: 'submit', className: 'perris-icono guardar' });
+  guardar.innerHTML = iconos.check;
+  guardar.setAttribute('aria-label', o.boton ?? 'Guardar');
+  barra.append(guardar, cancelar);
 
   if (!o.personaFija) panel.append(persona.c, sugerencias);
   const adjunto = filaAdjunto({ inicial: o.adjunto ?? null, area: concepto.input });
   panel.append(cantidad.c, concepto.c, adjunto.el);
   if (o.mostrarTipo) panel.append(tipos);
-  panel.append(acciones);
   fondo.append(panel);
   el.append(fondo);
   pintarSugerencias();

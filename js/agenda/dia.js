@@ -61,14 +61,18 @@ export async function pintarDia(el, { fecha, ir, volver }) {
     return s;
   }
 
-  /** Casilla de tick: vacía si falta por hacer; si está hecho, el apunte se ve gris (sin icono). */
+  /** Dentro de la casilla: vacía si falta por hacer; con el icono de confirmación si está hecho. */
+  function pintarCasilla(tick, hecho) {
+    tick.innerHTML = hecho ? `<i>${iconos.check}</i>` : '<i></i>';
+  }
+
   function casilla(hecho, onClick, nombre) {
     const tick = document.createElement('button');
     tick.type = 'button';
     tick.className = 'tick';
     tick.setAttribute('aria-label', hecho ? `Desmarcar: ${nombre}` : `Marcar como hecho: ${nombre}`);
     tick.setAttribute('aria-pressed', String(hecho));
-    tick.innerHTML = '<i></i>';                 // sin icono de tick: lo hecho se distingue por el gris
+    pintarCasilla(tick, hecho);
     tick.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
     return tick;
   }
@@ -82,6 +86,7 @@ export async function pintarDia(el, { fecha, ir, volver }) {
       it.hecho = !it.hecho;
       b.classList.toggle('hecha', it.hecho);
       tick.setAttribute('aria-pressed', String(it.hecho));
+      pintarCasilla(tick, it.hecho);
       await datos.actualizar(it);
     }, it.texto);
     const cuerpo = document.createElement('button');
@@ -116,6 +121,7 @@ export async function pintarDia(el, { fecha, ir, volver }) {
         it.hecho = !it.hecho;
         b.classList.toggle('hecha', it.hecho);
         tick.setAttribute('aria-pressed', String(it.hecho));
+        pintarCasilla(tick, it.hecho);
         await datos.actualizar(it);
       }, it.texto);
       const cuerpo = document.createElement('button');

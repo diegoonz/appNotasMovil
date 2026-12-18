@@ -234,15 +234,15 @@
 
 /* Tick común */
 .ag-fila .tick, .ag-tarea .tick { width: 30px; height: 30px; margin: 0; flex: none; }
-.ag-fila .tick i, .ag-tarea .tick i { display: block; width: 26px; height: 26px; border-radius: 9px; border-width: 2px; border-style: solid; border-color: var(--c, #9A93AD); background: transparent; }
-.ag-fila .tick[aria-pressed="true"] i, .ag-tarea .tick[aria-pressed="true"] i { background: none; border: 0; }
+.ag-fila .tick i svg, .ag-tarea .tick i svg { width: 16px; height: 16px; color: var(--c, #9A93AD); }
+.ag-fila .tick i, .ag-tarea .tick i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 9px; border-width: 2px; border-style: solid; border-color: var(--c, #9A93AD); background: transparent; }
+.ag-fila .tick[aria-pressed="true"] i, .ag-tarea .tick[aria-pressed="true"] i { background: rgba(120, 115, 140, 0.14); border-color: var(--c, #9A93AD); }
 
 /* Hecho: gris transparente, sin tick */
 .ag-fila.hecha, .ag-tarea.hecha { background: rgba(120, 115, 140, 0.12); border-color: transparent; box-shadow: none; filter: none; }
 .ag-fila.hecha .texto, .ag-tarea.hecha .texto { color: #A39DB5; text-decoration: line-through; font-weight: 500; }
 .ag-fila.hecha .chip-hora { background: rgba(120, 115, 140, 0.18); color: #A39DB5; }
-.ag-fila.hecha .tick i, .ag-tarea.hecha .tick i { border-color: transparent; background: rgba(120, 115, 140, 0.28); }
-.ag-fila.hecha .tick[aria-pressed="true"] i { background: rgba(120, 115, 140, 0.28); }
+.ag-fila.hecha .tick i, .ag-tarea.hecha .tick i { border-color: var(--c, #9A93AD); background: rgba(120, 115, 140, 0.14); }
 .ag-suelta.hecha { background: rgba(120, 115, 140, 0.12); }
 
 /* Listas de tareas: botón de título propio, separado del resto */

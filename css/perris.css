@@ -168,3 +168,13 @@ body.teclado .perris-panel { padding-bottom: 12px; }
 .perris-acciones .cancelar { background: var(--cabecera); color: var(--texto-2); }
 .perris-acciones .guardar { background: linear-gradient(145deg, var(--acento), var(--burbuja-mia-2)); color: #fff; }
 .perris-acciones .guardar:disabled { opacity: 0.4; }
+
+/* Formulario a pantalla completa (lo que queda sin el teclado): guardar y salir son iconos arriba a la derecha */
+.perris-panel { height: 100%; max-height: 100%; border-radius: 0; border-top: 0; }
+.perris-barra { display: flex; align-items: center; gap: 8px; min-height: 48px; padding-right: 56px; }   /* deja sitio al botón flotante de Más */
+.perris-titulo { flex: 1; min-width: 0; margin: 0; font-size: 17px; font-weight: 700; color: var(--texto); }
+.perris-icono { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; }
+.perris-icono svg { width: 22px; height: 22px; }
+.perris-icono.guardar { background: linear-gradient(145deg, var(--acento), var(--burbuja-mia-2)); color: #fff; }
+.perris-icono.salir { background: var(--cabecera); color: var(--texto-2); }
+.perris-icono:disabled { opacity: 0.4; }

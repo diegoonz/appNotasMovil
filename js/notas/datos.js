@@ -1,6 +1,8 @@
 // Acceso a los datos de Notas. Cada nota es un registro; el título NO se guarda aparte:
 // es la primera línea no vacía del texto (como en Apple Notas).
-//   { id, texto, fijada:bool, creada:timestamp, editada:timestamp, imagen?:Blob, archivo?:Blob, archivoNombre?:string }
+//   { id, texto, html?, fijada:bool, creada:timestamp, editada:timestamp, imagen?:Blob, archivo?:Blob, archivoNombre?:string }
+//   texto = lo que se ve sin formato (título, búsqueda, vista previa); html = el mismo texto con negrita y subrayado
+//   (solo <b>, <u>, <div> y <br>, ver limpiarHtml). Las notas antiguas no tienen html.
 import { listar, guardar, borrar } from '../db.js';
 import { aplicar } from '../adjuntos.js';
 
@@ -13,17 +15,19 @@ export async function listarNotas() {
 }
 
 /** Crea una nota. Devuelve la nota completa (con su id). */
-export async function crear(texto, adjunto = null) {
+export async function crear(texto, adjunto = null, html = null) {
   const ahora = Date.now();
   const nota = { texto, fijada: false, creada: ahora, editada: ahora };
+  if (html) nota.html = html;
   aplicar(nota, adjunto);
   nota.id = await guardar(ALMACEN, nota);
   return nota;
 }
 
 /** Guarda cambios de texto y marca la nota como editada ahora. */
-export async function actualizar(nota, texto) {
+export async function actualizar(nota, texto, html = undefined) {
   nota.texto = texto;
+  if (html !== undefined) nota.html = html;
   nota.editada = Date.now();
   await guardar(ALMACEN, nota);
   return nota;
@@ -43,8 +47,8 @@ export async function fijar(nota, valor = !nota.fijada) {
 // Copia inmediata de lo que se está escribiendo: si la app se recarga o se cierra antes de que
 // IndexedDB termine de guardar, la nota se recupera al volver.
 const RESCATE = 'rescate:nota';
-export const apuntarRescate = (id, texto) => {
-  try { localStorage.setItem(RESCATE, JSON.stringify({ id, texto })); } catch { /* sin espacio */ }
+export const apuntarRescate = (id, texto, html = null) => {
+  try { localStorage.setItem(RESCATE, JSON.stringify({ id, texto, html })); } catch { /* sin espacio */ }
 };
 export const soltarRescate = () => { try { localStorage.removeItem(RESCATE); } catch { /* nada */ } };
 
@@ -54,10 +58,36 @@ export async function rescatar() {
   if (r?.texto?.trim()) {
     const todas = await listar(ALMACEN);
     const suya = todas.find((n) => n.id === r.id);
-    if (suya) { if (suya.texto !== r.texto) await actualizar(suya, r.texto); }
-    else if (!todas.some((n) => n.texto === r.texto)) await crear(r.texto);
+    if (suya) { if (suya.texto !== r.texto) await actualizar(suya, r.texto, r.html ?? undefined); }
+    else if (!todas.some((n) => n.texto === r.texto)) await crear(r.texto, null, r.html ?? null);
   }
   soltarRescate();
+}
+
+// ---------- Formato (negrita y subrayado) ----------
+
+const ETIQUETAS = new Set(['B', 'STRONG', 'U', 'DIV', 'BR']);
+
+/**
+ * Deja solo lo que la nota puede tener: negrita, subrayado, líneas y saltos. Se limpia todo lo que llegue
+ * (pegado, copia) para que nada ajeno se cuele al guardar o al volver a mostrarlo.
+ */
+export function limpiarHtml(html) {
+  const plantilla = document.createElement('template');
+  plantilla.innerHTML = String(html ?? '');
+  const recorrer = (nodo) => {
+    for (const hijo of [...nodo.childNodes]) {
+      if (hijo.nodeType === Node.TEXT_NODE) continue;
+      if (hijo.nodeType !== Node.ELEMENT_NODE) { hijo.remove(); continue; }
+      recorrer(hijo);
+      if (!ETIQUETAS.has(hijo.tagName)) hijo.replaceWith(...hijo.childNodes);
+      else for (const a of [...hijo.attributes]) hijo.removeAttribute(a.name);
+    }
+  };
+  recorrer(plantilla.content);
+  const caja = document.createElement('div');
+  caja.append(plantilla.content.cloneNode(true));
+  return caja.innerHTML;
 }
 
 // ---------- Funciones puras (texto y fechas) ----------

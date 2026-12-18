@@ -91,8 +91,9 @@ export default {
       acciones.className = 'compra-acciones';
       const mini = botonAdjunto(c, 'compra-mini');
       if (mini) acciones.append(mini);
-      const dia = document.createElement('button');
-      dia.type = 'button';
+      // El propio input de fecha cubre el botón (transparente): así el toque
+      // llega al calendario nativo. En iPhone, click() o showPicker() desde un botón no lo abren.
+      const dia = document.createElement('label');
       dia.className = 'compra-editar-dia';
       dia.textContent = 'Editar día';
       const calendario = document.createElement('input');
@@ -100,12 +101,12 @@ export default {
       calendario.className = 'compra-calendario';
       calendario.value = c.diaEstimado ?? '';
       calendario.setAttribute('aria-label', 'Día estimado de compra');
-      dia.addEventListener('click', () => { try { calendario.showPicker(); } catch { calendario.click(); } });
       calendario.addEventListener('change', async () => {
         c.diaEstimado = calendario.value || null;
         await datos.actualizar(c);
         recargar();
       });
+      dia.append(calendario);
       const papelera = document.createElement('button');
       papelera.type = 'button';
       papelera.className = 'compra-papelera';

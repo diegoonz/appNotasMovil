@@ -42,8 +42,8 @@
 .compra-bloque .compra-texto { max-width: 100%; text-align: left; overflow-wrap: anywhere; }
 .compra-dia { padding: 2px 9px; border-radius: 999px; background: #F3EEFF; color: #6D28D9; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .compra-acciones { flex: none; display: flex; align-items: center; gap: 6px; }
-.compra-editar-dia { min-height: 34px; padding: 0 11px; border-radius: 12px; background: #7C3AED; color: #fff; font-size: 13px; font-weight: 700; }
+.compra-editar-dia { position: relative; overflow: hidden; display: inline-flex; align-items: center; min-height: 34px; padding: 0 11px; border-radius: 12px; background: #7C3AED; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
 .compra-papelera { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 12px; background: #EF4444; color: #fff; }
 .compra-papelera svg { width: 18px; height: 18px; }
-.compra-calendario { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.compra-calendario { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; cursor: pointer; }
 .compra-fila { position: relative; }

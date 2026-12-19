@@ -29,5 +29,7 @@ export const iconos = {
   puntos: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.500" cy="12" r="1.800"/><circle cx="12" cy="12" r="1.800"/><circle cx="18.500" cy="12" r="1.800"/></svg>`,
   buscar: svg('<circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/>'),
   mas: svg('<path d="M12 5v14M5 12h14"/>'),
+  tareas: svg('<circle cx="6" cy="7" r="2.5"/><path d="m4.9 7 .8.8 1.5-1.6"/><circle cx="6" cy="16.5" r="2.5"/><path d="M11 7h9.5M11 16.5h9.5"/>'),
+  sinFecha: svg('<path d="M5 4.5h14v15H5z" stroke-linejoin="round"/><path d="M8.5 9h7M8.5 12.5h7M8.5 16h4"/>'),
   doble: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 12.500 4 4L14 8.500M10 16l.7.7L18.500 8.500M21.500 8.500l-8 8"/></svg>`,
 };

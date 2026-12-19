@@ -3,7 +3,7 @@
  * >>> SUBE ESTE NÚMERO cada vez que cambies algo (HTML, CSS, JS, iconos...). <<<
  * Al cambiar, el iPhone descarga todo de nuevo y borra la caché antigua.
  */
-const CACHE_VERSION = 42;
+const CACHE_VERSION = 43;
 const CACHE = `appnotas-v${CACHE_VERSION}`;
 
 // Todo lo que la app necesita para abrir sin conexión (rutas relativas al sw.js)
@@ -29,8 +29,10 @@ const ARCHIVOS = [
   'js/agenda/semana.js',
   'js/agenda/dia.js',
   'js/agenda/analizar.js',
+  'js/agenda/sinfecha.js',
   'js/notas/datos.js',
   'js/notas/editor.js',
+  'js/notas/formato.js',
   'js/compras/datos.js',
   'js/atras.js',
   'js/menu.js',

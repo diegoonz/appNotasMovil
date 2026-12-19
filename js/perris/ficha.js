@@ -114,7 +114,8 @@ export function abrirFicha(raiz, ctx, clave, alCerrar) {
     ctx.formulario({
       validar, personaFija: m.tipo === 'pago',
       titulo: m.tipo === 'pago' ? 'Editar pago' : 'Editar movimiento', nombre: m.persona, nombres: ctx.nombres(),
-      mostrarTipo: m.tipo !== 'pago', tipo: m.tipo, cantidad: datos.aTexto(m.centimos), concepto: m.concepto, adjunto: m, boton: 'Guardar',
+      mostrarTipo: m.tipo !== 'pago', tipo: m.tipo, cantidad: datos.aTexto(m.centimos), concepto: m.concepto, adjunto: m, boton: 'Listo',
+      autoguardar: true,
       alGuardar: async ({ persona: nombre, centimos, concepto, tipo, adjunto }) => {
         m.persona = nombre; m.centimos = centimos; m.concepto = concepto;
         if (adjunto !== undefined) aplicar(m, adjunto);

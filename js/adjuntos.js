@@ -142,7 +142,7 @@ export function controlAdjunto({ boton, area, alCambiar }) {
  * Fila para formularios: botón «Adjuntar foto o archivo» + vista del adjunto con «Quitar».
  * `inicial` es el registro que se edita (o null). valor(): undefined = sin cambios, null = quitarlo, o el adjunto nuevo.
  */
-export function filaAdjunto({ inicial = null, area = null } = {}) {
+export function filaAdjunto({ inicial = null, area = null, alCambiar = null } = {}) {
   let cambio;                                              // undefined | null | adjunto
   const el = document.createElement('div');
   el.className = 'adjunto-fila';
@@ -162,10 +162,10 @@ export function filaAdjunto({ inicial = null, area = null } = {}) {
     quitar.type = 'button';
     quitar.className = 'barra-cancelar';
     quitar.textContent = 'Quitar';
-    quitar.addEventListener('click', () => { cambio = null; pintar(); });
+    quitar.addEventListener('click', () => { cambio = null; pintar(); alCambiar?.(); });
     vista.append(nodoAdjunto(ver), quitar);
   }
-  controlAdjunto({ boton, area, alCambiar: (a) => { cambio = a; pintar(); } });
+  controlAdjunto({ boton, area, alCambiar: (a) => { cambio = a; pintar(); alCambiar?.(); } });
   pintar();
   return { el, valor: () => cambio };
 }

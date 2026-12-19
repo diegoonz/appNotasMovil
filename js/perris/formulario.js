@@ -17,6 +17,9 @@ import { iconos } from '../icons.js';
  *   validar(centimos)     devuelve un texto de error o null
  *   adjunto               movimiento que se edita (para mostrar su foto o archivo)
  *   alGuardar({persona, centimos, concepto, tipo, adjunto})   adjunto: undefined = sin cambios, null = quitarlo
+ *   autoguardar           true al editar un movimiento que ya existe: se guarda solo (medio segundo después de
+ *                         cada cambio, si los datos son válidos) y al cerrar. Las deudas y pagos NUEVOS siguen
+ *                         esperando al botón ✓: una cantidad a medio escribir no debe apuntarse como deuda.
  */
 export function abrirFormulario(el, o) {
   let tipo = o.tipo ?? 'me-deben';
@@ -89,7 +92,7 @@ export function abrirFormulario(el, o) {
     b.type = 'button';
     b.dataset.tipo = id;
     b.textContent = texto;
-    b.addEventListener('click', () => { tipo = id; marcarTipo(); });
+    b.addEventListener('click', () => { tipo = id; marcarTipo(); programar(); });
     return b;
   });
   tipos.append(...botonesTipo);
@@ -98,22 +101,62 @@ export function abrirFormulario(el, o) {
 
   const cancelar = Object.assign(document.createElement('button'), { type: 'button', className: 'perris-icono salir' });
   cancelar.innerHTML = iconos.cerrar;
-  cancelar.setAttribute('aria-label', 'Salir sin guardar');
+  cancelar.setAttribute('aria-label', o.autoguardar ? 'Cerrar' : 'Salir sin guardar');
   const guardar = Object.assign(document.createElement('button'), { type: 'submit', className: 'perris-icono guardar' });
   guardar.innerHTML = iconos.check;
   guardar.setAttribute('aria-label', o.boton ?? 'Guardar');
   barra.append(guardar, cancelar);
 
   if (!o.personaFija) panel.append(persona.c, sugerencias);
-  const adjunto = filaAdjunto({ inicial: o.adjunto ?? null, area: concepto.input });
+  const adjunto = filaAdjunto({ inicial: o.adjunto ?? null, area: concepto.input, alCambiar: () => { versionAdjunto++; programar(); } });
   panel.append(cantidad.c, concepto.c, adjunto.el);
   if (o.mostrarTipo) panel.append(tipos);
   fondo.append(panel);
   el.append(fondo);
   pintarSugerencias();
 
+  // ---------- Guardado automático (solo al editar) ----------
+  const ESPERA_GUARDADO = 500;
+  let versionAdjunto = 0;
+  let temporizador;
+  let cola = Promise.resolve();
+  /** Lo escrito, si es válido (sin enseñar errores: eso solo al pulsar ✓). */
+  function leerValido() {
+    const nombre = o.personaFija ? o.nombre : limpiarNombre(persona.input.value);
+    const r = parseCentimos(cantidad.input.value);
+    if (!nombre || r.error || (o.validar && o.validar(r.centimos))) return null;
+    return { persona: nombre, centimos: r.centimos, concepto: limpiarNombre(concepto.input.value), tipo, adjunto: adjunto.valor() };
+  }
+  const firma = (v) => JSON.stringify([v.persona, v.centimos, v.concepto, v.tipo, versionAdjunto]);
+  let ultimo = o.autoguardar ? (leerValido() && firma(leerValido())) : null;
+  function guardarYa() {
+    clearTimeout(temporizador);
+    const v = o.autoguardar && leerValido();
+    if (!v || firma(v) === ultimo) return cola;
+    ultimo = firma(v);
+    cola = cola.then(() => o.alGuardar(v)).catch((e) => { console.error('No se pudo guardar el movimiento', e); });
+    return cola;
+  }
+  function programar() {
+    if (!o.autoguardar) return;
+    clearTimeout(temporizador);
+    temporizador = setTimeout(guardarYa, ESPERA_GUARDADO);
+  }
+  for (const c of [persona, cantidad, concepto]) c.input.addEventListener('input', programar);
+  const alOcultar = () => { if (document.hidden) guardarYa(); };
+  if (o.autoguardar) {
+    document.addEventListener('visibilitychange', alOcultar);
+    window.addEventListener('pagehide', guardarYa);
+  }
+
   const quitarAtras = apilar(() => { cerrar(); return true; }, fondo);
-  const cerrar = () => { quitarAtras(); fondo.remove(); };
+  const cerrar = () => {
+    guardarYa();                                                   // al editar, lo último válido no se pierde
+    document.removeEventListener('visibilitychange', alOcultar);
+    window.removeEventListener('pagehide', guardarYa);
+    quitarAtras();
+    fondo.remove();
+  };
   cancelar.addEventListener('click', cerrar);
   fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrar(); });
 
@@ -129,6 +172,7 @@ export function abrirFormulario(el, o) {
     if (error) { cantidad.mostrar(error); ok = false; }
     if (!ok) { (!nombre ? persona : cantidad).input.focus(); return; }
     guardar.disabled = true;                                       // evita el doble toque
+    if (o.autoguardar) { cerrar(); return; }                       // cerrar ya guarda lo que falte
     cerrar();
     await o.alGuardar({ persona: nombre, centimos: r.centimos, concepto: limpiarNombre(concepto.input.value), tipo, adjunto: adjunto.valor() });
   });

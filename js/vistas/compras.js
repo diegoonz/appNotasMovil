@@ -47,28 +47,24 @@ export default {
 
     el.append(cab, zona, barra, caja);
 
-    // Mientras hay un calendario de «Editar día» abierto no se reconstruye la lista: si llega un cambio
-    // de sincronización, el input se quitaría, iOS cerraría el selector y guardaría hoy sin querer.
-    let calendarioAbierto = false;
-    let temporizadorCalendario = null;
-    function abrirCalendario() {
-      calendarioAbierto = true;
-      clearTimeout(temporizadorCalendario);
-      temporizadorCalendario = setTimeout(cerrarCalendario, 120000);   // por si iOS no avisa al cerrar
-    }
-    function cerrarCalendario() {
-      if (!calendarioAbierto) return;
-      calendarioAbierto = false;
-      clearTimeout(temporizadorCalendario);
-      recargar();                                                     // aplica lo que haya llegado mientras tanto
-    }
+    // «Editar día»: en vez del calendario nativo (que en iPhone ponía HOY al pulsar «Hecho» sin elegir nada)
+    // se abre debajo del artículo un panel con tres desplegables (día, mes y año) que empiezan vacíos.
+    // Solo se guarda cuando hay día y mes elegidos a mano. Mientras un desplegable está abierto no se
+    // repinta la lista (si llega algo de la sincronización, se aplica al cerrarlo).
+    let diaAbierto = null;               // id del artículo con el panel abierto
+    let parcial = null;                  // { d, m, y } elegidos en ese panel (texto; '' = sin elegir)
+    let eligiendo = false;
+    let recargaPendiente = false;
+    const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
     async function recargar() {
-      if (calendarioAbierto) return;
+      if (eligiendo) { recargaPendiente = true; return; }
       const mia = ++version;
       const r = await datos.listarTodo();
       if (mia !== version) return;
       ({ pendientes, hechos } = r);
+      // El artículo en edición pasa a ser el recién leído (si no, un guardado automático pisaría su tick)
+      if (editando) editando = [...pendientes, ...hechos].find((x) => x.id === editando.id) ?? editando;
       pintar();
     }
 
@@ -103,44 +99,112 @@ export default {
         bloque.append(d);
       }
 
-      // A la derecha: «Editar día» (calendario), foto si la hay y la papelera
+      // A la derecha: «Editar día» (día, mes y año), foto si la hay y la papelera
       const acciones = document.createElement('div');
       acciones.className = 'compra-acciones';
       const mini = botonAdjunto(c, 'compra-mini');
       if (mini) acciones.append(mini);
-      // El propio input de fecha cubre el botón (transparente): así el toque
-      // llega al calendario nativo. En iPhone, click() o showPicker() desde un botón no lo abren.
-      const dia = document.createElement('label');
+      const dia = document.createElement('button');
+      dia.type = 'button';
       dia.className = 'compra-editar-dia';
       dia.textContent = 'Editar día';
-      const calendario = document.createElement('input');
-      calendario.type = 'date';
-      calendario.className = 'compra-calendario';
-      calendario.value = c.diaEstimado ?? '';
-      calendario.setAttribute('aria-label', 'Día estimado de compra');
-      calendario.addEventListener('pointerdown', abrirCalendario);
-      calendario.addEventListener('focus', abrirCalendario);
-      calendario.addEventListener('blur', cerrarCalendario);
-      calendario.addEventListener('change', async () => {
-        const nuevo = calendario.value || null;
-        calendarioAbierto = false;
-        clearTimeout(temporizadorCalendario);
-        if (nuevo === (c.diaEstimado ?? null)) return recargar();   // sin cambios reales: no se guarda nada
-        c.diaEstimado = nuevo;
-        await datos.actualizar(c);
-        recargar();
+      dia.setAttribute('aria-expanded', String(diaAbierto === c.id));
+      dia.addEventListener('click', () => {
+        if (diaAbierto === c.id) { diaAbierto = null; parcial = null; }
+        else { diaAbierto = c.id; parcial = partesDe(c.diaEstimado); }
+        pintar();
       });
-      dia.append(calendario);
       const papelera = document.createElement('button');
       papelera.type = 'button';
       papelera.className = 'compra-papelera';
       papelera.setAttribute('aria-label', 'Borrar');
       papelera.innerHTML = iconos.papelera;
       papelera.addEventListener('click', () => borrar(c));
-      acciones.append(dia, papelera);   // el calendario va dentro del label «dia», no suelto (si no, tapa toda la fila)
+      acciones.append(dia, papelera);
 
       li.append(tick, bloque, acciones);
+      if (diaAbierto === c.id) li.append(panelDia(c, bloque));
       return li;
+    }
+
+    /** '2026-12-18' -> { d:'18', m:'12', y:'2026' }; sin día: día y mes vacíos y el año actual (el año solo no guarda nada). */
+    function partesDe(iso) {
+      if (!iso) return { d: '', m: '', y: String(new Date().getFullYear()) };
+      const [y, m, d] = iso.split('-');
+      return { d: String(Number(d)), m: String(Number(m)), y };
+    }
+
+    function desplegable(etiqueta, opciones, valor, clave, c, bloque) {
+      const s = document.createElement('select');
+      s.className = 'compra-select';
+      s.setAttribute('aria-label', etiqueta);
+      const hueco = new Option('—', '');
+      s.append(hueco, ...opciones.map(([v, t]) => new Option(t, v)));
+      s.value = valor;
+      s.addEventListener('focus', () => { eligiendo = true; });
+      s.addEventListener('blur', () => {
+        eligiendo = false;
+        if (recargaPendiente) { recargaPendiente = false; recargar(); }
+      });
+      s.addEventListener('change', () => { parcial[clave] = s.value; elegirDia(c, bloque); });
+      return s;
+    }
+
+    function panelDia(c, bloque) {
+      const panel = document.createElement('div');
+      panel.className = 'compra-dia-panel';
+      const anio = new Date().getFullYear();
+      const desde = Math.min(anio, Number(parcial.y) || anio);
+      const anios = [];
+      for (let y = desde; y <= anio + 3; y++) anios.push([String(y), String(y)]);
+      const dias = Array.from({ length: 31 }, (_, i) => [String(i + 1), String(i + 1)]);
+      const meses = MESES.map((n, i) => [String(i + 1), n]);
+      const selects = document.createElement('div');
+      selects.className = 'compra-selects';
+      selects.append(
+        desplegable('Día', dias, parcial.d, 'd', c, bloque),
+        desplegable('Mes', meses, parcial.m, 'm', c, bloque),
+        desplegable('Año', anios, parcial.y, 'y', c, bloque),
+      );
+      const botones = document.createElement('div');
+      botones.className = 'compra-dia-botones';
+      if (c.diaEstimado) {
+        const quitar = document.createElement('button');
+        quitar.type = 'button';
+        quitar.className = 'compra-dia-quitar';
+        quitar.textContent = 'Quitar día';
+        quitar.addEventListener('click', async () => {
+          c.diaEstimado = null;
+          diaAbierto = null; parcial = null;
+          await datos.actualizar(c);
+          recargar();
+        });
+        botones.append(quitar);
+      }
+      const listo = document.createElement('button');
+      listo.type = 'button';
+      listo.className = 'compra-dia-listo';
+      listo.textContent = 'Listo';
+      listo.addEventListener('click', () => { diaAbierto = null; parcial = null; recargar(); });
+      botones.append(listo);
+      panel.append(selects, botones);
+      return panel;
+    }
+
+    /** Guarda el día en cuanto día, mes y año están elegidos (y existen: nada de 31 de febrero). */
+    async function elegirDia(c, bloque) {
+      const { d, m, y } = parcial;
+      if (!d || !m || !y) return;
+      const fecha = new Date(Number(y), Number(m) - 1, Number(d));
+      if (fecha.getMonth() !== Number(m) - 1) { toast(`${MESES[Number(m) - 1].replace(/^./, (x) => x.toUpperCase())} no tiene día ${d}`); return; }
+      const iso = `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+      if (iso === c.diaEstimado) return;
+      c.diaEstimado = iso;
+      try { await datos.actualizar(c); } catch (e) { console.error(e); toast('No se pudo guardar el día'); return; }
+      // Se cambia solo la etiqueta del día: repintar quitaría el desplegable mientras lo usas
+      let chip = bloque.querySelector('.compra-dia');
+      if (!chip) { chip = document.createElement('span'); chip.className = 'compra-dia'; bloque.append(chip); }
+      chip.textContent = textoDia(iso);
     }
 
     function pintar() {
@@ -259,9 +323,9 @@ export default {
       const c = document.createElement('button');
       c.type = 'button';
       c.className = 'barra-cancelar';
-      c.textContent = editando ? 'Cancelar' : 'Quitar';
+      c.textContent = editando ? 'Listo' : 'Quitar';
       c.addEventListener('click', () => {
-        if (editando) return terminarEdicion();
+        if (editando) return acabarEdicion();
         foto = null;
         pintarBarra();
         ajustar();
@@ -286,13 +350,45 @@ export default {
       texto.focus();
     }
     function terminarEdicion() {
+      clearTimeout(temporizadorEdicion);
       editando = null;
       recuperarPrevio();
     }
 
+    // ---------- Guardado automático al editar un artículo ----------
+    // Al cambiar el texto de un artículo que ya está en la lista se guarda solo (medio segundo después de
+    // dejar de escribir, al salir de la app y al terminar). Lo que se AÑADE sigue yendo con «+» o Intro:
+    // si se guardara solo, «leche» saldría como «l», «le», «lec»… (lo escrito a medias ya se guarda como borrador).
+    const ESPERA_GUARDADO = 500;
+    let temporizadorEdicion;
+    function programarEdicion() {
+      clearTimeout(temporizadorEdicion);
+      if (editando) temporizadorEdicion = setTimeout(guardarEdicion, ESPERA_GUARDADO);
+    }
+    async function guardarEdicion() {
+      clearTimeout(temporizadorEdicion);
+      const c = editando;
+      const [primera] = datos.dividir(texto.value);
+      if (!c || !primera || primera === c.texto) return;
+      const igual = (x) => x.id !== c.id && x.texto.toLocaleLowerCase('es') === primera.toLocaleLowerCase('es');
+      if (pendientes.some(igual)) return;                           // repetido: se avisa al pulsar «Listo»
+      c.texto = primera;
+      try { await datos.actualizar(c); recargar(); } catch (e) { console.error('No se pudo guardar el artículo', e); }
+    }
+    /** «Listo», atrás o salir: guarda lo que falte (también las líneas de más, como artículos nuevos) y termina. */
+    function acabarEdicion() {
+      if (!editando) return;
+      if (datos.dividir(texto.value).length) caja.requestSubmit();
+      else terminarEdicion();
+    }
+    const alOcultarEdicion = () => { if (document.hidden) guardarEdicion(); };
+    document.addEventListener('visibilitychange', alOcultarEdicion);
+    window.addEventListener('pagehide', () => guardarEdicion());
+
     controlAdjunto({ boton: adjuntar, area: texto, alCambiar: (a) => { foto = a; pintarBarra(); ajustar(); } });
 
     texto.addEventListener('input', ajustar);
+    texto.addEventListener('input', programarEdicion);
     const borr = borrador(texto, 'compras', { activo: () => !editando, alRestaurar: () => queueMicrotask(ajustar) });
     // Intro = añadir (como en una lista de la compra). Mayús+intro, o pegar varias líneas, hace varios artículos.
     texto.addEventListener('keydown', (e) => {
@@ -312,6 +408,7 @@ export default {
       if (!editando) { borr.borrar(); pintarBarra(); }
       try {
         if (editando) {
+          clearTimeout(temporizadorEdicion);
           const c = editando;
           const [primera, ...resto] = lineas;
           if (pendientes.some((x) => x.id !== c.id && x.texto.toLocaleLowerCase('es') === primera.toLocaleLowerCase('es'))) {
@@ -352,14 +449,14 @@ export default {
       texto.focus();                       // el teclado se queda abierto para seguir añadiendo
     });
 
-    // Atrás (botón o gesto) cancela una edición a medias; al volver a la sección tampoco queda colgada
+    // Atrás (botón o gesto) termina la edición guardando; al volver a la sección tampoco queda colgada
     apilar(() => {
       if (!editando || !el.classList.contains('activo')) return false;
-      terminarEdicion();
+      acabarEdicion();
       return true;
     });
 
     recargar();
-    return { alMostrar: () => { if (editando) terminarEdicion(); return recargar(); } };
+    return { alMostrar: () => { if (editando) { guardarEdicion(); terminarEdicion(); } return recargar(); } };
   },
 };

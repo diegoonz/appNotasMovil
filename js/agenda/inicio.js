@@ -1,12 +1,14 @@
 // Pantalla de inicio de la Agenda: vista previa de HOY y de MAÑANA + botón "Editar otros días".
+// Botones flotantes: «+» (apuntar en hoy) y, debajo, «Sin fecha» (cosas sueltas sin día de realización).
 import { iconos } from '../icons.js';
 import { cabecera } from '../ui.js';
 import { hoy, sumar, relativa, nombreDia, diaMes, lunesDe, numeroDia, deClave } from '../fechas.js';
 import * as datos from './datos.js';
+import { leerHoja } from './sinfecha.js';
 
 const MAX_PREVIA = 6;
 
-export async function pintarInicio(el, { ir }) {
+export async function pintarInicio(el, { ir, abrirSinFecha }) {
   const h = hoy();
   el.append(cabecera({ icono: 'agenda', titulo: 'Agenda', sub: `${nombreDia(h)}, ${diaMes(h)}` }));
 
@@ -55,7 +57,25 @@ export async function pintarInicio(el, { ir }) {
   boton.addEventListener('click', () => ir('semana', h));
   pie.append(boton);
 
-  el.append(zona, pie);
+  // Botones flotantes. La hoja se lee ya aquí: así se abre dentro del mismo toque (iOS solo saca el teclado así)
+  const hoja = await leerHoja();
+  const fabs = document.createElement('div');
+  fabs.className = 'agenda-fabs';
+  const mas = document.createElement('button');
+  mas.type = 'button';
+  mas.className = 'fab';
+  mas.setAttribute('aria-label', 'Apuntar algo para hoy');
+  mas.innerHTML = iconos.mas;
+  mas.addEventListener('click', () => ir('dia', h));
+  const suelta = document.createElement('button');
+  suelta.type = 'button';
+  suelta.className = 'fab fab-sinfecha';
+  suelta.setAttribute('aria-label', 'Sin fecha: cosas sueltas sin día');
+  suelta.innerHTML = `${iconos.sinFecha}<span>Sin fecha</span>`;
+  suelta.addEventListener('click', () => abrirSinFecha(hoja));
+  fabs.append(mas, suelta);
+
+  el.append(zona, pie, fabs);
 }
 
 async function rellenarTarjeta(tarjeta, fecha) {

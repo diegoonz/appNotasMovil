@@ -1,8 +1,8 @@
 // Acceso a los datos de Notas. Cada nota es un registro; el título NO se guarda aparte:
 // es la primera línea no vacía del texto (como en Apple Notas).
 //   { id, texto, html?, fijada:bool, creada:timestamp, editada:timestamp, imagen?:Blob, archivo?:Blob, archivoNombre?:string }
-//   texto = lo que se ve sin formato (título, búsqueda, vista previa); html = el mismo texto con negrita y subrayado
-//   (solo <b>, <u>, <div> y <br>, ver limpiarHtml). Las notas antiguas no tienen html.
+//   texto = lo que se ve sin formato (título, búsqueda, vista previa); html = el mismo texto con su formato
+//   (estilos de párrafo, listas, tareas, negrita, cursiva, subrayado y tachado; ver formato.js). Las notas antiguas no tienen html.
 import { listar, guardar, borrar } from '../db.js';
 import { aplicar } from '../adjuntos.js';
 
@@ -64,31 +64,9 @@ export async function rescatar() {
   soltarRescate();
 }
 
-// ---------- Formato (negrita y subrayado) ----------
-
-const ETIQUETAS = new Set(['B', 'STRONG', 'U', 'DIV', 'BR']);
-
-/**
- * Deja solo lo que la nota puede tener: negrita, subrayado, líneas y saltos. Se limpia todo lo que llegue
- * (pegado, copia) para que nada ajeno se cuele al guardar o al volver a mostrarlo.
- */
-export function limpiarHtml(html) {
-  const plantilla = document.createElement('template');
-  plantilla.innerHTML = String(html ?? '');
-  const recorrer = (nodo) => {
-    for (const hijo of [...nodo.childNodes]) {
-      if (hijo.nodeType === Node.TEXT_NODE) continue;
-      if (hijo.nodeType !== Node.ELEMENT_NODE) { hijo.remove(); continue; }
-      recorrer(hijo);
-      if (!ETIQUETAS.has(hijo.tagName)) hijo.replaceWith(...hijo.childNodes);
-      else for (const a of [...hijo.attributes]) hijo.removeAttribute(a.name);
-    }
-  };
-  recorrer(plantilla.content);
-  const caja = document.createElement('div');
-  caja.append(plantilla.content.cloneNode(true));
-  return caja.innerHTML;
-}
+// ---------- Formato ----------
+// Estilos de párrafo, listas, tareas y negrita/cursiva/subrayado/tachado: ver formato.js
+export { limpiarHtml } from './formato.js';
 
 // ---------- Funciones puras (texto y fechas) ----------
 

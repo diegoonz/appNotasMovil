@@ -21,6 +21,8 @@ HTML + CSS + JavaScript puro (módulos ES), sin frameworks ni compilación: GitH
 | `js/app.js` | Arranque: registra secciones, ajusta el teclado de iOS y el service worker. |
 | `js/router.js` | Barra inferior y cambio de sección sin recargar (recuerda la sección por `#hash`). |
 | `js/compras/` | Sección Compras (checklist con foto opcional): `datos.js` (almacén `compras`). |
+| `js/notas/` | Sección Notas: `datos.js` (almacén `notas`), `editor.js` (pantalla de una nota, guardado automático) y `formato.js` (estilos de párrafo, listas, tareas y negrita/cursiva/subrayado/tachado; limpia el HTML). |
+| `js/agenda/sinfecha.js` | Hoja «Sin fecha» de la Agenda (botón flotante bajo el «+»): cosas sin día, con el mismo editor que Notas. Va en el almacén `agenda` con `tipo:'sinfecha'` y sin `fecha`. |
 | `js/claude/` | Sección Claude: enlaces, ideas e imágenes con #etiquetas (`datos.js`, almacén `ia`; `formulario.js`). |
 | `js/importar/` | Lectura de WhatsApp, Recordatorios, Perris y notas (`analizar.js`) y guardado sin duplicados (`guardar.js`). |
 | `js/claves/`, `js/copia.js` | Contraseñas cifradas y copia de seguridad. |
@@ -235,3 +237,19 @@ este lo crea en Recordatorios de Apple. **Vuelve tú a la app** cuando termine (
 - En la Galería: «Guardar en Fotos» (hoja de compartir de iOS), «Crear ZIP de todo» (dos toques; se puede guardar en Archivos o Drive) e «Importar ZIP».
 - La copia de seguridad (.json) **no incluye** fotos ni vídeos. Antes de preparar una copia, la app avisa si hay archivos sin guardar fuera.
 - El ZIP es sin compresión (los vídeos ya están comprimidos). Lleva `galeria.json` que enlaza cada archivo con su registro.
+
+
+## Formato de las notas y guardado automático (19-12-2026)
+- **Notas** (y la hoja **Sin fecha** de la Agenda): botón **Aa** con Título, Encabezado, Subencabezado y Cuerpo,
+  negrita (N), cursiva (K), subrayado (S) y tachado (T), y listas con viñetas, guiones o numeradas. El botón de al lado
+  hace una **lista de tareas**: tocar el círculo la marca. La primera línea de cuerpo se ve como título.
+- Intro en una tarea o viñeta vacía sale de la lista; borrar al principio de una tarea o de un título le quita el estilo.
+- El Intro lo hace la app (`formato.js`): la línea nueva sale limpia, sin la negrita «pegada» de la versión anterior.
+  Para limpiar una nota que se quedó toda en negrita: **··· → Quitar negrita y demás formato**.
+- No se han puesto (de Notas del iPhone): sangría y listas anidadas, letra monoespaciada, cita, colores, tablas,
+  enlaces, mover las tareas hechas al final ni dibujos.
+- Guardado automático (medio segundo después de dejar de escribir, al salir de la app y al cerrar): Notas, Sin fecha,
+  Claude, editar un apunte de la Agenda, editar un artículo de Compras y editar un movimiento de Perris.
+  Lo que se **añade** en la caja de Agenda y Compras, y las deudas y pagos **nuevos** de Perris, siguen con su botón
+  (si no, se guardaría letra a letra o una cantidad a medias); lo escrito a medias queda como borrador.
+- Compras → **Editar día**: tres desplegables (día, mes, año) que empiezan en «—». Solo se guarda cuando eliges día y mes.

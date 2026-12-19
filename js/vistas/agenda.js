@@ -1,11 +1,14 @@
 // Sección AGENDA: apuntes del día a día. Tres pantallas dentro de la misma sección:
 //   inicio -> vista previa de hoy y mañana  |  semana -> otros días  |  dia -> apuntes de un día
+// y, encima de todas, la hoja «Sin fecha» (cosas sueltas sin día), que se abre con el editor de Notas.
 import { hoy, lunesDe, sumar } from '../fechas.js';
 import { apilar } from '../atras.js';
 import { pintarInicio } from '../agenda/inicio.js';
 import { pintarSemana } from '../agenda/semana.js';
 import { pintarDia } from '../agenda/dia.js';
 import { recordar } from '../borradores.js';
+import { abrirEditor } from '../notas/editor.js';
+import * as sinFecha from '../agenda/sinfecha.js';
 
 const PANTALLAS = { inicio: pintarInicio, semana: pintarSemana, dia: pintarDia };
 
@@ -28,9 +31,11 @@ export default {
       pintadoEl = hoy();
       const contenedor = document.createElement('div');
       contenedor.className = 'agenda-pantalla';
-      await PANTALLAS[estado.pantalla](contenedor, { fecha: estado.fecha, ir, volver });
+      await PANTALLAS[estado.pantalla](contenedor, { fecha: estado.fecha, ir, volver, abrirSinFecha });
       if (mia !== ficha) return;
-      raiz.replaceChildren(contenedor);
+      // Solo se cambia la pantalla: si la hoja «Sin fecha» está abierta encima, se queda donde está
+      const vieja = raiz.querySelector(':scope > .agenda-pantalla');
+      if (vieja) vieja.replaceWith(contenedor); else raiz.prepend(contenedor);
       // Ya en el DOM: un día con muchos apuntes se abre mostrando el último
       const chat = contenedor.querySelector('.chat-mensajes');
       if (chat) chat.scrollTop = chat.scrollHeight;
@@ -42,6 +47,18 @@ export default {
       if (fecha) estado.fecha = fecha;
       recordar.guardar('agenda', estado);
       return pintar();
+    }
+
+    /** Abre la hoja «Sin fecha» (`hoja` = la ya leída, para abrirla dentro del mismo toque y que salga el teclado). */
+    function abrirSinFecha(hoja) {
+      if (raiz.querySelector(':scope > .nota-editor')) return;
+      abrirEditor(raiz, {
+        nota: hoja,
+        fuente: sinFecha,
+        textos: { nueva: 'Sin fecha', marcador: 'Cosas sin fecha…', borrar: 'Borrar la hoja', borrada: 'Hoja borrada' },
+        alCerrar: pintar,
+        alCambiar: pintar,
+      });
     }
 
     function volver() {
@@ -62,7 +79,7 @@ export default {
       if (!document.hidden && raiz.classList.contains('activo')) ponerAlDia();
     });
 
-    pintar();
+    sinFecha.rescatar().catch((e) => console.error('No se pudo recuperar la hoja Sin fecha', e)).finally(pintar);
     return { alMostrar: ponerAlDia };
   },
 };

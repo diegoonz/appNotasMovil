@@ -87,16 +87,62 @@
   -webkit-appearance: none; appearance: none;
   border-radius: 0;
 }
-.nota-area:empty::before { content: attr(data-placeholder); color: var(--texto-2); pointer-events: none; }
-/* La primera línea es el título: más grande y en negrita, sin que haga falta marcarla */
-.nota-area::first-line { font-size: 1.5em; font-weight: 700; line-height: 1.3; }
-.nota-area > div:first-child { font-size: 1.5em; font-weight: 700; line-height: 1.3; }
-.nota-area > div:first-child > b, .nota-area > div:first-child > strong { font-weight: 800; }
+/* Marcador de nota vacía (el área siempre tiene una línea, así que no vale :empty) */
+.nota-area.vacia > :first-child { position: relative; }
+.nota-area.vacia > :first-child::before {
+  content: var(--marcador, "Empieza a escribir…");
+  position: absolute; left: 0; top: 0;
+  color: var(--texto-2); font-weight: 400; pointer-events: none;
+}
+/* Estilos de párrafo (como Notas del iPhone). La primera línea de cuerpo hace de título sin marcarla. */
+.nota-area > div, .nota-area > h1, .nota-area > h2, .nota-area > h3 { margin: 0; }
+.nota-area > h1, .nota-area > div:first-child { font-size: 1.5em; font-weight: 700; line-height: 1.3; }
+.nota-area > h2 { font-size: 1.25em; font-weight: 700; line-height: 1.35; }
+.nota-area > h3 { font-size: 1.06em; font-weight: 700; line-height: 1.4; }
 .nota-area b, .nota-area strong { font-weight: 700; }
 .nota-area u { text-decoration: underline; text-underline-offset: 3px; }
-.nota-formato { font-size: 17px; min-width: 34px; }
-.nota-formato b, .nota-formato u { font-size: 17px; }
-.nota-formato[aria-pressed="true"] { background: var(--acento-suave); color: var(--acento); border-radius: 10px; }
+.nota-area s { text-decoration: line-through; }
+.nota-area u s, .nota-area s u { text-decoration: underline line-through; }
+.nota-area ul, .nota-area ol { margin: 0; padding-left: 1.6em; }
+.nota-area ul.guiones { list-style-type: "–  "; }
+.nota-area ul.tareas { list-style: none; padding-left: 0; }
+.nota-area ul.tareas > li { position: relative; padding-left: 32px; min-height: 1.5em; }
+.nota-area ul.tareas > li::before {
+  content: "";
+  position: absolute; left: 2px; top: calc(0.75em - 11px);
+  width: 22px; height: 22px; box-sizing: border-box;
+  border: 2px solid var(--texto-2); border-radius: 50%;
+}
+.nota-area ul.tareas > li.hecha { color: var(--texto-2); }
+.nota-area ul.tareas > li.hecha::before {
+  border-color: var(--acento); background: var(--acento)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4L18 8'/%3E%3C/svg%3E") center / 16px no-repeat;
+}
+
+/* Barra de formato: «Aa» abre el panel; el botón de tareas va siempre a mano */
+.nota-aa { font-size: 17px; font-weight: 700; min-width: 38px; }
+.nota-tareas svg { width: 22px; height: 22px; }
+.nota-aa[aria-expanded="true"], .nota-tareas[aria-pressed="true"] { background: var(--acento-suave); color: var(--acento); border-radius: 10px; }
+.nota-panel {
+  flex: none;
+  display: flex; flex-direction: column; gap: 8px;
+  margin: 6px calc(12px + var(--sa-right)) 0 calc(12px + var(--sa-left));
+  padding: 10px;
+  background: var(--panel);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+}
+.nota-panel[hidden] { display: none; }
+.nota-estilos { display: flex; justify-content: space-between; gap: 2px; }
+.nota-estilo { flex: 0 1 auto; min-width: 0; min-height: 38px; padding: 0 6px; border-radius: 10px; font-size: 14px; color: var(--texto); white-space: nowrap; }
+.nota-estilo.e-h1 { font-size: 16px; font-weight: 700; }
+.nota-estilo.e-h2 { font-weight: 700; }
+.nota-estilo.e-h3 { font-weight: 600; color: var(--texto-2); }
+.nota-fila { display: flex; gap: 8px; justify-content: space-between; }
+.nota-grupo { display: flex; background: var(--fondo); border-radius: 10px; padding: 2px; }
+.nota-formato { min-width: 40px; min-height: 38px; border-radius: 8px; font-size: 17px; color: var(--texto); }
+.nota-formato b, .nota-formato i, .nota-formato u, .nota-formato s { font-size: 17px; }
+.nota-estilo[aria-pressed="true"], .nota-formato[aria-pressed="true"] { background: var(--acento-suave); color: var(--acento); }
 
 /* Con el editor abierto no hay barra inferior, y con el teclado no hace falta margen de la barra de inicio */
 body:has(.vista.activo .nota-editor) #nav { display: none; }   /* solo si el editor es lo que se ve */

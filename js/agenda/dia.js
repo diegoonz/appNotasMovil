@@ -38,6 +38,8 @@ export async function pintarDia(el, { fecha, ir, volver }) {
 
   async function recargar({ abajo = true } = {}) {
     const items = await datos.itemsDia(fecha);
+    // El apunte en edición pasa a ser el recién leído (si no, un guardado automático pisaría su tick)
+    if (editando) editando = items.find((x) => x.id === editando.id) ?? editando;
     zona.replaceChildren();
     if (!items.length) {
       const v = document.createElement('p');
@@ -222,13 +224,13 @@ export async function pintarDia(el, { fecha, ir, volver }) {
     barra.hidden = !hora && !editando && !adj;
     if (editando) barra.append(etiqueta('Editando apunte'));
     if (adj) barra.append(nodoAdjunto(adj), etiqueta(adj.imagen ? 'Foto' : 'Archivo', () => { adj = null; pintarBarra(); ajustar(); }));
-    if (hora) barra.append(etiqueta(`Hora ${hora}`, () => { hora = null; entradaHora.value = ''; pintarBarra(); }));
+    if (hora) barra.append(etiqueta(`Hora ${hora}`, () => { hora = null; entradaHora.value = ''; pintarBarra(); programarEdicion(); }));
     if (editando) {
       const c = document.createElement('button');
       c.type = 'button';
       c.className = 'barra-cancelar';
-      c.textContent = 'Cancelar';
-      c.addEventListener('click', terminarEdicion);
+      c.textContent = 'Listo';
+      c.addEventListener('click', acabarEdicion);
       barra.append(c);
     }
   }
@@ -264,6 +266,7 @@ export async function pintarDia(el, { fecha, ir, volver }) {
     texto.focus();
   }
   function terminarEdicion() {
+    clearTimeout(temporizadorEdicion);
     editando = null;
     hora = previo.hora;
     entradaHora.value = hora ?? '';
@@ -274,8 +277,42 @@ export async function pintarDia(el, { fecha, ir, volver }) {
     ajustar();
   }
 
-  entradaHora.addEventListener('change', () => { hora = entradaHora.value || null; pintarBarra(); });
+  // ---------- Guardado automático al editar un apunte ----------
+  // Al cambiar un apunte que ya existe (texto u hora) se guarda solo: medio segundo después de dejar de
+  // escribir, al salir de la app y al terminar. Los apuntes NUEVOS siguen yendo con el botón de enviar
+  // (si se guardaran solos saldría un apunte por cada letra); lo escrito a medias queda como borrador.
+  const ESPERA_GUARDADO = 500;
+  let temporizadorEdicion;
+  function programarEdicion() {
+    clearTimeout(temporizadorEdicion);
+    if (editando) temporizadorEdicion = setTimeout(guardarEdicion, ESPERA_GUARDADO);
+  }
+  async function guardarEdicion() {
+    clearTimeout(temporizadorEdicion);
+    const it = editando;
+    if (!it || !texto.isConnected) return;
+    const [primera] = datos.dividir(texto.value);
+    if (!primera) return;                                          // vacío: no se pisa lo guardado
+    const conHora = hora ? 'hora' : (tipoDe(it) === 'hora' ? 'suelta' : tipoDe(it));
+    if (primera === it.texto && (hora ?? null) === (it.hora ?? null) && conHora === tipoDe(it)) return;
+    it.texto = primera;
+    if (hora) { it.tipo = 'hora'; it.hora = hora; }
+    else if (tipoDe(it) === 'hora') { it.tipo = 'suelta'; delete it.hora; }
+    try { await datos.actualizar(it); await recargar({ abajo: false }); } catch (e) { console.error('No se pudo guardar el apunte', e); }
+  }
+  /** «Listo»: guarda lo que falte (las líneas de más pasan a ser apuntes nuevos) y termina. */
+  function acabarEdicion() {
+    if (!editando) return;
+    if (datos.dividir(texto.value).length) caja.requestSubmit();
+    else terminarEdicion();
+  }
+  const alOcultarEdicion = () => { if (document.hidden) guardarEdicion(); };
+  document.addEventListener('visibilitychange', alOcultarEdicion);
+  window.addEventListener('pagehide', () => guardarEdicion());
+
+  entradaHora.addEventListener('change', () => { hora = entradaHora.value || null; pintarBarra(); programarEdicion(); });
   texto.addEventListener('input', ajustar);
+  texto.addEventListener('input', programarEdicion);
   // Lo escrito o pegado a medias sobrevive aunque salgas de la app (no se guarda mientras editas un apunte)
   const borr = borrador(texto, `agenda:${fecha}`, { activo: () => !editando, alRestaurar: () => queueMicrotask(ajustar) });
 
@@ -290,6 +327,7 @@ export async function pintarDia(el, { fecha, ir, volver }) {
     ajustar();
     if (!editando) borr.borrar();
     if (editando) {
+      clearTimeout(temporizadorEdicion);
       const [primera, ...resto] = datos.dividir(t);
       if (primera || adjunta) {
         if (primera) editando.texto = primera;

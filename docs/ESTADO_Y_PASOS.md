@@ -1,6 +1,11 @@
 ﻿# Estado y pasos · appNotasMovil
 
-## Estado (18-12-2026, CACHE_VERSION 41, subido a `origin/main`; servidor de sincronización desplegado en el VPS)
+## Estado (19-12-2026, CACHE_VERSION 43, subido a `origin/main`; servidor de sincronización desplegado en el VPS)
+- CACHE_VERSION 43: Compras «Editar día» con tres desplegables que empiezan vacíos (ya no se pone hoy solo);
+  Notas con formato como el iPhone (Aa: título, encabezado, subencabezado, cuerpo, N/K/S/T, listas y tareas) y
+  arreglado lo de que todo se quedaba en negrita; Agenda con «+» y, debajo, «Sin fecha» (hoja tipo nota);
+  guardado automático al editar en Agenda, Compras, Claude y Perris. Probado en WebKit y Edge (Playwright); falta el iPhone.
+- CACHE_VERSION 42: el aviso de error de Sincronización muestra el detalle técnico (sin token). Falta probarlo en el PC y en el iPhone.
 - CACHE_VERSION 41: «Editar día» de Compras: el calendario ya no tapa la fila, no se reconstruye mientras está abierto y no guarda si la fecha no cambia. Falta probarlo en iPhone.
 - Agenda por tipos (`js/agenda/analizar.js`): hora (rojo, arriba), sueltas (recuadro ámbar) y «Lista de tareas:» (botón verde azulado). Lo hecho, gris sin tick.
 - Menú de Más arriba a la derecha: Pegar y guardar, Sincronización, Copia de seguridad, Contraseña. Barra: Agenda, Compras, Notas, Perris, Claude, Recordatorios.
@@ -24,6 +29,12 @@
 - [ ] Portátil: instalar desde Edge → Más → Sincronización → mismo código. Comprobar que aparece todo.
 
 ## Probar en el iPhone
+- [ ] (v43) Compras → Editar día: abrir, pulsar «Hecho» sin tocar nada → no debe guardar ningún día; elegir día y mes → se guarda.
+- [ ] (v43) Notas: escribir título, Intro, varias líneas → solo el título en negrita. N sin seleccionar, escribir, Intro → la línea nueva sin negrita.
+- [ ] (v43) Notas: Aa → estilos y listas; botón de tareas, tocar el círculo; cerrar y reabrir (el formato se conserva).
+- [ ] (v43) Notas antiguas que quedaron en negrita: ··· → «Quitar negrita y demás formato».
+- [ ] (v43) Agenda: botón «Sin fecha» bajo el «+», escribir, salir y volver; que el teclado salga al abrirla vacía.
+- [ ] (v43) Guardado automático al editar un apunte, un artículo, un elemento de Claude y un movimiento de Perris.
 - [ ] Cerrar y abrir la app (dos veces si sigue la versión antigua).
 - [ ] Avisos: Más → Recordatorios → Activar avisos, y un recordatorio a 2 minutos con la app cerrada.
 - [ ] Editar un recordatorio vencido y reprogramarlo.

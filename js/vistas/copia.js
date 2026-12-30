@@ -94,7 +94,7 @@ export default {
     async function aplicar(datos, clave = '') {
       resultado.textContent = 'Importando…';
       const r = await restaurar(datos, clave);
-      resultado.textContent = `${r.nuevos} añadidos · ${r.repetidos} ya estaban${AVISOS[r.claves] ?? ''}`;
+      resultado.textContent = `${r.nuevos} añadidos · ${r.actualizados} actualizados (la copia era más reciente) · ${r.repetidos} ya estaban${AVISOS[r.claves] ?? ''}`;
       pendiente = r.claves === 'pide-maestra' || r.claves === 'maestra-mala' ? datos : null;
       puerta.hidden = !pendiente;
       maestra.value = '';

@@ -81,7 +81,7 @@ async function prepararClaves(suya, maestra) {
 export async function restaurar(copia, maestra = '') {
   if (copia?.app !== 'appNotasMovil' || typeof copia.almacenes !== 'object') throw new Error('No es una copia de esta app');
   const registros = (a) => (Array.isArray(copia.almacenes[a]) ? copia.almacenes[a].filter((r) => r && typeof r === 'object') : []);
-  let nuevos = 0, repetidos = 0;
+  let nuevos = 0, repetidos = 0, actualizados = 0;
   const suya = registros('claves_meta')[0];
   const claves = registros('claves').length ? await prepararClaves(suya && descodificar(suya), maestra) : 'sin-claves';
 
@@ -90,11 +90,22 @@ export async function restaurar(copia, maestra = '') {
     const locales = await listar(a);
     const ya = new Set(await Promise.all(locales.map(async (r) => huella(await codificar(r)))));
     const uids = new Set(locales.map((r) => r.uid).filter(Boolean));
+    const porUid = new Map(locales.filter((r) => r.uid).map((r) => [r.uid, r]));
     for (const r of registros(a)) {
       const limpio = descodificar(r);
       if (a === 'claves' && !registroValido(limpio)) continue;
       const h = huella(await codificar(limpio));
-      // Mismo uid = mismo registro (quizá en otra versión): de igualarlo ya se encarga la sincronización
+      // Mismo uid = mismo registro. Gana el más reciente (`mod`): si el de la copia lo es, sustituye al de aquí
+      // (conservando sus fotos y archivos, que la copia no lleva); si no, se queda el de aquí. Nunca se duplica.
+      const mio = typeof limpio.uid === 'string' ? porUid.get(limpio.uid) : null;
+      if (mio && a !== 'claves' && Number(limpio.mod) > Number(mio.mod ?? 0) && !ya.has(h)) {
+        const fusion = { ...limpio, id: mio.id, uid: mio.uid };
+        for (const k of ['imagen', 'archivo', 'archivoNombre', 'fotos']) if (fusion[k] === undefined && mio[k] !== undefined) fusion[k] = mio[k];
+        await guardar(a, fusion);
+        porUid.set(mio.uid, fusion);
+        actualizados++;
+        continue;
+      }
       if (ya.has(h) || (typeof limpio.uid === 'string' && uids.has(limpio.uid))) { repetidos++; continue; }
       ya.add(h);
       delete limpio.id;                                                 // id nuevo: no pisa nada
@@ -105,5 +116,5 @@ export async function restaurar(copia, maestra = '') {
       nuevos++;
     }
   }
-  return { nuevos, repetidos, claves };
+  return { nuevos, repetidos, actualizados, claves };
 }

@@ -93,3 +93,52 @@ export function hoja(titulo, opciones) {
 export function horaAhora() {
   return new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 }
+
+/**
+ * «Deslizar para recargar» (como en las apps del iPhone): al arrastrar hacia abajo desde arriba de la lista
+ * aparece un indicador; al soltar pasado el umbral se ejecuta `recargar()` y se muestra «Actualizando…».
+ * No molesta al scroll normal: solo actúa si la lista está arriba del todo y el dedo baja.
+ */
+export function deslizarParaRecargar(zona, recargar) {
+  const UMBRAL = 70;
+  const aviso = document.createElement('div');
+  aviso.className = 'recarga';
+  aviso.setAttribute('role', 'status');
+  aviso.innerHTML = '<span class="recarga-rueda"></span><span class="recarga-texto"></span>';
+  const texto = aviso.querySelector('.recarga-texto');
+  zona.before(aviso);
+  let y0 = null, tirando = 0, ocupado = false;
+
+  const alto = (px) => { aviso.style.height = `${px}px`; aviso.classList.toggle('visible', px > 0); };
+  zona.addEventListener('touchstart', (e) => {
+    y0 = !ocupado && zona.scrollTop <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null;
+    tirando = 0;
+  }, { passive: true });
+  zona.addEventListener('touchmove', (e) => {
+    if (y0 === null) return;
+    const d = e.touches[0].clientY - y0;
+    if (d <= 0 || zona.scrollTop > 0) { if (tirando) alto(0); tirando = 0; return; }
+    tirando = Math.min(d * 0.5, 90);
+    texto.textContent = tirando >= UMBRAL * 0.5 ? 'Suelta para actualizar' : 'Desliza para actualizar';
+    aviso.classList.remove('girando');
+    alto(tirando);
+  }, { passive: true });
+  const soltar = async () => {
+    if (y0 === null) return;
+    const llegado = tirando >= UMBRAL * 0.5;
+    y0 = null; tirando = 0;
+    if (!llegado) { alto(0); return; }
+    ocupado = true;
+    texto.textContent = 'Actualizando…';
+    aviso.classList.add('girando');
+    alto(44);
+    try { await recargar(); } catch (e) { console.warn('No se pudo actualizar', e); }
+    await new Promise((r) => setTimeout(r, 350));          // que se vea el indicador aunque todo sea instantáneo
+    aviso.classList.remove('girando');
+    alto(0);
+    ocupado = false;
+  };
+  zona.addEventListener('touchend', soltar, { passive: true });
+  zona.addEventListener('touchcancel', soltar, { passive: true });
+  return aviso;
+}

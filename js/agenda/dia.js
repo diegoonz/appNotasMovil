@@ -51,7 +51,7 @@ export async function pintarDia(el, { fecha, ir, volver }) {
     if (horas.length) zona.append(bloque('ag-horas', 'Con hora', horas.map(filaHora)));
     if (sueltas.length) zona.append(bloque('ag-sueltas', 'Para hacer', [filaSueltas(sueltas)]));
     for (const l of listas) zona.append(tarjetaLista(l));
-    if (abajo) zona.scrollTop = zona.scrollHeight;
+    if (abajo) zona.scrollTop = 0;                                // lo nuevo queda arriba de «Para hacer»
   }
 
   function bloque(clase, titulo, nodos) {
@@ -296,6 +296,7 @@ export async function pintarDia(el, { fecha, ir, volver }) {
     const conHora = hora ? 'hora' : (tipoDe(it) === 'hora' ? 'suelta' : tipoDe(it));
     if (primera === it.texto && (hora ?? null) === (it.hora ?? null) && conHora === tipoDe(it)) return;
     it.texto = primera;
+    it.editada = Date.now();                                       // lo editado sube arriba de «Para hacer»
     if (hora) { it.tipo = 'hora'; it.hora = hora; }
     else if (tipoDe(it) === 'hora') { it.tipo = 'suelta'; delete it.hora; }
     try { await datos.actualizar(it); await recargar({ abajo: false }); } catch (e) { console.error('No se pudo guardar el apunte', e); }
@@ -330,7 +331,7 @@ export async function pintarDia(el, { fecha, ir, volver }) {
       clearTimeout(temporizadorEdicion);
       const [primera, ...resto] = datos.dividir(t);
       if (primera || adjunta.length) {
-        if (primera) editando.texto = primera;
+        if (primera) { editando.texto = primera; editando.editada = Date.now(); }
         // Un apunte con hora pasa a «hora»; uno sin hora vuelve a ser «suelta»
         if (hora) { editando.tipo = 'hora'; editando.hora = hora; }
         else if (tipoDe(editando) === 'hora') { editando.tipo = 'suelta'; delete editando.hora; }

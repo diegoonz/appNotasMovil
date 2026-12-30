@@ -10,10 +10,33 @@ import { titulo } from '../notas/datos.js';
 const ALMACEN = 'agenda';
 export { titulo };
 
-/** La hoja (si hay varias, por ejemplo creadas a la vez en dos dispositivos, la más reciente). */
+/**
+ * La hoja. Si hay varias (por ejemplo creadas a la vez en dos dispositivos), el texto de las demás se junta
+ * en la más reciente —sin repetir líneas— para que nada quede escondido. Las demás NO se borran: se marcan
+ * como `fusionada` y quedan guardadas como copia.
+ */
 export async function leerHoja() {
-  const todas = (await listar(ALMACEN)).filter((r) => r.tipo === 'sinfecha');
-  return todas.sort((a, b) => (b.editada ?? 0) - (a.editada ?? 0))[0] ?? null;
+  const todas = (await listar(ALMACEN)).filter((r) => r.tipo === 'sinfecha' && !r.fusionada)
+    .sort((a, b) => (b.editada ?? 0) - (a.editada ?? 0));
+  const [hoja, ...otras] = todas;
+  if (!hoja || !otras.length) return hoja ?? null;
+  const lineas = new Set(String(hoja.texto ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean));
+  let texto = hoja.texto ?? '';
+  let html = hoja.html ?? null;
+  for (const o of otras) {
+    const nuevas = String(o.texto ?? '').split(/\r?\n/).filter((l) => l.trim() && !lineas.has(l.trim()));
+    if (nuevas.length) {
+      nuevas.forEach((l) => lineas.add(l.trim()));
+      texto = `${texto.replace(/\s+$/, '')}\n${nuevas.join('\n')}`;
+      html = (html ?? aHtml(hoja.texto)) + aHtml(nuevas.join('\n'));
+    }
+    o.fusionada = true;
+    await guardar(ALMACEN, o);
+  }
+  hoja.texto = texto;
+  if (html !== null) hoja.html = html;
+  await guardar(ALMACEN, hoja);
+  return hoja;
 }
 
 export async function crear(texto, adjunto = null, html = null) {

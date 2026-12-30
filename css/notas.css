@@ -147,3 +147,11 @@
 /* Con el editor abierto no hay barra inferior, y con el teclado no hace falta margen de la barra de inicio */
 body:has(.vista.activo .nota-editor) #nav { display: none; }   /* solo si el editor es lo que se ve */
 body.teclado .nota-area { padding-bottom: 16px; }
+
+/* Deslizar para recargar */
+.recarga { height: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--texto-2); font-size: 13px; transition: height 0.15s ease; flex: none; }
+.recarga:not(.visible) { transition: height 0.2s ease; }
+.recarga-rueda { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--acento, #7C3AED); border-top-color: transparent; flex: none; }
+.recarga.girando .recarga-rueda { animation: recarga-gira 0.8s linear infinite; }
+@keyframes recarga-gira { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .recarga.girando .recarga-rueda { animation: none; } }

@@ -1,5 +1,6 @@
 // Sección NOTAS: cosas que apuntas sin fecha (antes el Bloc de notas).
-import { cabecera, estadoVacio, toast, hoja } from '../ui.js';
+import { cabecera, estadoVacio, toast, hoja, deslizarParaRecargar } from '../ui.js';
+import { sincronizarYa } from '../sync.js';
 import { iconos } from '../icons.js';
 import * as datos from '../notas/datos.js';
 import { abrirEditor, copiar } from '../notas/editor.js';
@@ -50,6 +51,8 @@ export default {
     fab.innerHTML = iconos.mas;
 
     el.append(cab, buscador, zona, fab);
+    // Deslizar hacia abajo: trae lo último del servidor (si la sincronización está activa) y vuelve a leer las notas
+    deslizarParaRecargar(zona, async () => { await sincronizarYa(); await recargar(); });
 
     let notas = [];
     let ficha = 0;                       // evita que una carga lenta pise a otra más nueva

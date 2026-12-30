@@ -36,8 +36,9 @@ export async function anadir(fecha, texto, hora = null, adjunto = null) {
   if (partes[0] && hora && partes[0].tipo !== 'lista' && !partes[0].hora) {
     partes[0] = { ...partes[0], tipo: 'hora', hora };
   }
+  const creada = Date.now();                                 // las líneas de un mismo bloque comparten momento: se leen en el orden en que las escribiste
   for (const [i, p] of partes.entries()) {
-    const r = { fecha, tipo: p.tipo, texto: p.texto, orden: nuevoOrden() };
+    const r = { fecha, tipo: p.tipo, texto: p.texto, orden: nuevoOrden(), creada };
     if (p.tipo === 'hora') { r.hora = p.hora; if (p.paso) r.paso = p.paso; }
     if (p.tipo === 'lista') { r.items = p.items; r.hecho = false; }
     else r.hecho = false;
@@ -58,11 +59,13 @@ export function mover(item, nuevaFecha) {
   return guardar(ALMACEN, { ...item, fecha: nuevaFecha, orden: nuevoOrden() });
 }
 
-/** Ordena para pintar: primero las horas (de la más temprana), luego las sueltas y al final las listas. */
+/** Ordena para pintar: primero las horas (de la más temprana), luego las sueltas (las más nuevas arriba) y al final las listas. */
 export function agrupar(items) {
   const horas = items.filter((i) => tipoDe(i) === 'hora')
     .sort((a, b) => minutosDe(a.hora) - minutosDe(b.hora) || a.orden - b.orden);
-  const sueltas = items.filter((i) => tipoDe(i) === 'suelta');
+  // «Para hacer»: lo último que apuntaste o editaste, arriba (`editada` si lo has editado; si no, cuándo se creó)
+  const momento = (i) => i.editada ?? i.creada ?? Math.floor(i.orden / 1000);
+  const sueltas = items.filter((i) => tipoDe(i) === 'suelta').sort((a, b) => momento(b) - momento(a) || a.orden - b.orden);
   const listas = items.filter((i) => tipoDe(i) === 'lista');
   return { horas, sueltas, listas };
 }

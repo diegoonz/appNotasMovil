@@ -40,6 +40,9 @@ export async function listarMedios() {
       if (r.imagen instanceof Blob) {
         salida.push({ almacen, uid: r.uid, campo: 'imagen', blob: r.imagen, tipo: r.imagen.type || 'image/jpeg', nombre: '', fecha, origen: ORIGENES[almacen], texto: r.texto ?? '' });
       }
+      for (const [i, f] of (r.fotos ?? []).entries()) {
+        if (f instanceof Blob) salida.push({ almacen, uid: r.uid, campo: `fotos-${i}`, blob: f, tipo: f.type || 'image/jpeg', nombre: '', fecha, origen: ORIGENES[almacen], texto: r.texto ?? '' });
+      }
       if (r.archivo instanceof Blob) {
         salida.push({ almacen, uid: r.uid, campo: 'archivo', blob: r.archivo, tipo: r.archivo.type || 'application/octet-stream', nombre: r.archivoNombre || 'archivo', fecha, origen: ORIGENES[almacen], texto: r.texto ?? '' });
       }
@@ -105,6 +108,7 @@ export async function restaurarZipGaleria(zip) {
     if (!r) { sinRegistro++; continue; }
     if (it.campo === 'imagen') r.imagen = blob;
     else if (it.campo === 'archivo') { r.archivo = blob; r.archivoNombre = it.nombre || 'archivo'; }
+    else if (/^fotos-\d+$/.test(it.campo)) { (r.fotos ??= [])[Number(it.campo.slice(6))] = blob; }
     else { sinRegistro++; continue; }
     await guardar(it.almacen, r);
     restaurados++;

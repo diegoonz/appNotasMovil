@@ -9,6 +9,9 @@ import { verImagen } from '../imagenes.js';
 import { verVideo, esVideo } from '../adjuntos.js';
 import * as galeria from '../galeria/datos.js';
 
+/** ¿Es una foto? (la principal de un registro, o una de las que se han ido añadiendo) */
+const esFoto = (m) => m.campo === 'imagen' || m.campo.startsWith('fotos-');
+
 const tamano = (bytes) => (bytes < 1048576 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1048576).toFixed(1).replace('.', ',')} MB`);
 
 /** Descarga normal (en el PC, o si iOS no ofrece compartir). */
@@ -115,7 +118,7 @@ export default {
       b.className = 'gal-tile';
       const clave = claveDe(m);
       b.classList.toggle('elegida', seleccion.has(clave));
-      if (m.campo === 'imagen') {
+      if (esFoto(m)) {
         const img = document.createElement('img');
         const url = URL.createObjectURL(m.blob);
         urls.push(url);
@@ -149,7 +152,7 @@ export default {
           pintarBarra();
           return;
         }
-        if (m.campo === 'imagen') verImagen(m.blob);
+        if (esFoto(m)) verImagen(m.blob);
         else if (esVideo(m)) verVideo(m.blob);
         else { toast('Este archivo se guarda con «Guardar en Fotos» o el ZIP'); }
       });
@@ -181,7 +184,7 @@ export default {
     // Guardar en Fotos: todo se prepara en memoria y la hoja se abre en el mismo toque
     fotos.addEventListener('click', () => {
       const lista = elegidos();
-      const archivos = lista.map((m) => new File([m.blob], m.campo === 'imagen' ? `${m.origen}-${m.uid}.${(m.tipo.split('/')[1] || 'jpg').replace('jpeg', 'jpg')}` : m.nombre, { type: m.tipo }));
+      const archivos = lista.map((m) => new File([m.blob], esFoto(m) ? `${m.origen}-${m.uid}${m.campo === 'imagen' ? '' : '-' + m.campo}.${(m.tipo.split('/')[1] || 'jpg').replace('jpeg', 'jpg')}` : m.nombre, { type: m.tipo }));
       compartir(archivos, lista).then(() => recargar());
     });
 

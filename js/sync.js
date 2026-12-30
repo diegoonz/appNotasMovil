@@ -75,11 +75,17 @@ async function subirBlob(cfg, blob) {
   return sha;
 }
 
+const esListaDeBlobs = (v) => Array.isArray(v) && v.length > 0 && v.every((x) => x instanceof Blob);
+
 async function codificar(cfg, registro) {
   const salida = {};
   for (const [k, v] of Object.entries(registro)) {
     if (k === 'id' && typeof v === 'number') continue;                  // el id numérico solo vale aquí
     if (v instanceof Blob) salida[k] = { $blob: v.type, sha: await subirBlob(cfg, v), tam: v.size };
+    else if (esListaDeBlobs(v)) {                                       // `fotos`: varias fotos de un mismo registro
+      salida[k] = { $blobs: [] };
+      for (const b of v) salida[k].$blobs.push({ $blob: b.type, sha: await subirBlob(cfg, b), tam: b.size });
+    }
     else if (v instanceof Uint8Array) salida[k] = { $bytes: aBase64(v) };
     else salida[k] = v;
   }
@@ -101,6 +107,7 @@ async function descodificar(cfg, datos) {
   const salida = {};
   for (const [k, v] of Object.entries(datos)) {
     if (v && typeof v === 'object' && typeof v.$bytes === 'string') salida[k] = deBase64(v.$bytes);
+    else if (v && typeof v === 'object' && Array.isArray(v.$blobs)) salida[k] = await Promise.all(v.$blobs.map((r) => bajarBlob(cfg, r, false)));
     else if (v && typeof v === 'object' && typeof v.$blob === 'string') salida[k] = await bajarBlob(cfg, v, k === 'archivo');
     else salida[k] = v;
   }

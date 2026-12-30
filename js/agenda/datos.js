@@ -5,7 +5,7 @@
 //   { id, fecha, tipo:'lista',  texto:'Lista de tareas', items:[{ texto, hecho, sub:[] }], hecho, orden }
 //   (los apuntes antiguos no tienen `tipo`: ver tipoDe() en analizar.js)
 import { listarPor, listarRango, guardar, borrar } from '../db.js';
-import { aplicar } from '../adjuntos.js';
+import { agregar } from '../adjuntos.js';
 import { analizar, minutosDe, tipoDe } from './analizar.js';
 
 export { tipoDe };
@@ -30,8 +30,9 @@ export async function itemsDia(fecha) {
  * `hora` (la del reloj de la caja) se aplica al primer apunte si no trae una hora propia.
  */
 export async function anadir(fecha, texto, hora = null, adjunto = null) {
+  const adjuntos = [].concat(adjunto ?? []);                  // uno o varios
   const partes = analizar(texto);
-  if (!partes.length && adjunto) partes.push({ tipo: 'suelta', texto: adjunto.archivoNombre || 'Foto' });   // solo adjunto
+  if (!partes.length && adjuntos.length) partes.push({ tipo: 'suelta', texto: adjuntos[0].archivoNombre || 'Foto' });   // solo adjuntos
   if (partes[0] && hora && partes[0].tipo !== 'lista' && !partes[0].hora) {
     partes[0] = { ...partes[0], tipo: 'hora', hora };
   }
@@ -40,7 +41,7 @@ export async function anadir(fecha, texto, hora = null, adjunto = null) {
     if (p.tipo === 'hora') { r.hora = p.hora; if (p.paso) r.paso = p.paso; }
     if (p.tipo === 'lista') { r.items = p.items; r.hecho = false; }
     else r.hecho = false;
-    if (i === 0) aplicar(r, adjunto);
+    if (i === 0) agregar(r, adjuntos);
     await guardar(ALMACEN, r);
   }
   return partes.length;

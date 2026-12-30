@@ -19,6 +19,10 @@ async function codificar(registro, sinMedios = false) {
   const salida = {};
   for (const [k, v] of Object.entries(registro)) {
     if (v instanceof Blob && sinMedios) continue;
+    if (Array.isArray(v) && v.length && v.every((x) => x instanceof Blob)) {      // `fotos`: varias fotos de un registro
+      if (!sinMedios) salida[k] = { $blobs: await Promise.all(v.map(async (b) => ({ $blob: b.type, b64: aBase64(new Uint8Array(await b.arrayBuffer())) }))) };
+      continue;
+    }
     if (v instanceof Blob) salida[k] = { $blob: v.type, b64: aBase64(new Uint8Array(await v.arrayBuffer())) };
     else if (v instanceof Uint8Array) salida[k] = { $bytes: aBase64(v) };
     else salida[k] = v;
@@ -30,7 +34,9 @@ function descodificar(registro) {
   const salida = {};
   for (const [k, v] of Object.entries(registro)) {
     if (v && typeof v === 'object' && typeof v.$bytes === 'string') salida[k] = deBase64(v.$bytes);
-    else if (v && typeof v === 'object' && typeof v.$blob === 'string') {
+    else if (v && typeof v === 'object' && Array.isArray(v.$blobs)) {
+      salida[k] = v.$blobs.filter((x) => typeof x?.b64 === 'string').map((x) => new Blob([deBase64(x.b64)], { type: String(x.$blob).startsWith('image/') ? x.$blob : 'image/jpeg' }));
+    } else if (v && typeof v === 'object' && typeof v.$blob === 'string') {
       // `imagen` solo admite imágenes; `archivo` (adjunto cualquiera) solo se abre al compartirlo o descargarlo,
       // nunca se pinta en la página, y su tipo se limita a un texto simple
       if (k === 'archivo') salida[k] = new Blob([deBase64(v.b64)], { type: /^[\w.+-]+\/[\w.+-]+$/.test(v.$blob) ? v.$blob : 'application/octet-stream' });

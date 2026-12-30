@@ -5,14 +5,14 @@ import { sumar, relativa, nombreDia, diaMes } from '../fechas.js';
 import * as datos from './datos.js';
 import { tipoDe } from './analizar.js';
 import { borrador } from '../borradores.js';
-import { aplicar, tieneAdjunto, nodoAdjunto, botonAdjunto, controlAdjunto } from '../adjuntos.js';
+import { agregar, quitarTodos, tieneAdjunto, nodoAdjunto, botonesAdjuntos, controlAdjunto } from '../adjuntos.js';
 
 export async function pintarDia(el, { fecha, ir, volver }) {
   const rel = relativa(fecha);
   let editando = null;      // apunte que se está editando (o null)
   let hora = null;          // hora opcional del próximo apunte
-  let adj = null;           // foto o archivo del próximo apunte (o el que sustituirá al del apunte en edición)
-  let previo = { texto: '', hora: null, adj: null };   // lo que había a medias antes de editar
+  let adjs = [];            // fotos o archivo que se sumarán al próximo apunte (o al que se está editando)
+  let previo = { texto: '', hora: null, adjs: [] };   // lo que había a medias antes de editar
 
   // ---------- Cabecera ----------
   const cab = document.createElement('header');
@@ -107,8 +107,7 @@ export async function pintarDia(el, { fecha, ir, volver }) {
     }
     cuerpo.addEventListener('click', () => opciones(it));
     b.append(tick, cuerpo);
-    const mini = botonAdjunto(it, 'compra-mini');
-    if (mini) b.append(mini);
+    b.append(...botonesAdjuntos(it, 'compra-mini'));
     return b;
   }
 
@@ -136,8 +135,8 @@ export async function pintarDia(el, { fecha, ir, volver }) {
       cuerpo.append(t);
       cuerpo.addEventListener('click', () => opciones(it));
       b.append(tick, cuerpo);
-      const mini = botonAdjunto(it, 'compra-mini');
-      if (mini) b.append(mini);
+      const minis = botonesAdjuntos(it, 'compra-mini');
+      b.append(...minis);
       caja.append(b);
     }
     return caja;
@@ -191,7 +190,7 @@ export async function pintarDia(el, { fecha, ir, volver }) {
     const esLista = tipoDe(it) === 'lista';
     hoja(it.texto, [
       ...(esLista ? [] : [{ texto: 'Editar', fn: () => empezarEdicion(it) }]),
-      ...(tieneAdjunto(it) ? [{ texto: 'Quitar adjunto', fn: async () => { aplicar(it, null); await datos.actualizar(it); recargar({ abajo: false }); } }] : []),
+      ...(tieneAdjunto(it) ? [{ texto: 'Quitar fotos y archivo', peligro: true, fn: async () => { const antes = { imagen: it.imagen, archivo: it.archivo, archivoNombre: it.archivoNombre, fotos: it.fotos }; quitarTodos(it); await datos.actualizar(it); recargar({ abajo: false }); toast('Adjuntos quitados', { texto: 'Deshacer', fn: async () => { Object.assign(it, antes); await datos.actualizar(it); recargar({ abajo: false }); } }); } }] : []),
       { texto: 'Pasar al día siguiente', fn: async () => { if (editando?.id === it.id) terminarEdicion(); await datos.mover(it, manana); toast(`Pasado al ${nombreDia(manana).toLowerCase()}`); recargar({ abajo: false }); } },
       { texto: 'Borrar', peligro: true, fn: async () => {
         if (editando?.id === it.id) terminarEdicion();
@@ -218,13 +217,13 @@ export async function pintarDia(el, { fecha, ir, volver }) {
   texto.placeholder = 'Apunta algo…';
   const entradaHora = caja.querySelector('input[type=time]');
   const enviar = caja.querySelector('.enviar');
-  controlAdjunto({ boton: caja.querySelector('.adjuntar'), area: texto, alCambiar: (a) => { adj = a; pintarBarra(); ajustar(); } });
+  controlAdjunto({ boton: caja.querySelector('.adjuntar'), area: texto, alCambiar: (a) => { if (a) adjs.push(a); pintarBarra(); ajustar(); } });
 
   function pintarBarra() {
     barra.replaceChildren();
-    barra.hidden = !hora && !editando && !adj;
+    barra.hidden = !hora && !editando && !adjs.length;
     if (editando) barra.append(etiqueta('Editando apunte'));
-    if (adj) barra.append(nodoAdjunto(adj), etiqueta(adj.imagen ? 'Foto' : 'Archivo', () => { adj = null; pintarBarra(); ajustar(); }));
+    adjs.forEach((a, i) => barra.append(nodoAdjunto(a), etiqueta(a.imagen ? `Foto ${i + 1}` : 'Archivo', () => { adjs.splice(i, 1); pintarBarra(); ajustar(); })));
     if (hora) barra.append(etiqueta(`Hora ${hora}`, () => { hora = null; entradaHora.value = ''; pintarBarra(); programarEdicion(); }));
     if (editando) {
       const c = document.createElement('button');
@@ -253,12 +252,12 @@ export async function pintarDia(el, { fecha, ir, volver }) {
   function ajustar() {
     texto.style.height = 'auto';
     texto.style.height = Math.min(texto.scrollHeight, 132) + 'px';
-    enviar.disabled = texto.value.trim() === '' && !adj;
+    enviar.disabled = texto.value.trim() === '' && !adjs.length;
   }
   function empezarEdicion(it) {
-    if (!editando) previo = { texto: texto.value, hora, adj };
+    if (!editando) previo = { texto: texto.value, hora, adjs };
     editando = it;
-    adj = null;
+    adjs = [];
     hora = it.hora;
     entradaHora.value = it.hora ?? '';
     texto.value = it.texto;
@@ -272,8 +271,8 @@ export async function pintarDia(el, { fecha, ir, volver }) {
     hora = previo.hora;
     entradaHora.value = hora ?? '';
     texto.value = previo.texto;
-    adj = previo.adj;
-    previo = { texto: '', hora: null, adj: null };
+    adjs = previo.adjs;
+    previo = { texto: '', hora: null, adjs: [] };
     pintarBarra();
     ajustar();
   }
@@ -320,22 +319,22 @@ export async function pintarDia(el, { fecha, ir, volver }) {
   caja.addEventListener('submit', async (e) => {
     e.preventDefault();
     const t = texto.value.trim();
-    const adjunta = adj;
-    if (!t && !adjunta) return;
+    const adjunta = adjs;
+    if (!t && !adjunta.length) return;
     // Se vacía la caja ANTES del primer await: un segundo toque rápido ya no encuentra texto (sin duplicados)
     texto.value = '';
-    adj = null;
+    adjs = [];
     ajustar();
     if (!editando) borr.borrar();
     if (editando) {
       clearTimeout(temporizadorEdicion);
       const [primera, ...resto] = datos.dividir(t);
-      if (primera || adjunta) {
+      if (primera || adjunta.length) {
         if (primera) editando.texto = primera;
         // Un apunte con hora pasa a «hora»; uno sin hora vuelve a ser «suelta»
         if (hora) { editando.tipo = 'hora'; editando.hora = hora; }
         else if (tipoDe(editando) === 'hora') { editando.tipo = 'suelta'; delete editando.hora; }
-        if (adjunta) aplicar(editando, adjunta);
+        if (adjunta.length && agregar(editando, adjunta)) toast('Solo cabe un archivo por apunte; las fotos pueden ser varias');
         await datos.actualizar(editando);
         if (resto.length) await datos.anadir(fecha, resto.join('\n'));
       }

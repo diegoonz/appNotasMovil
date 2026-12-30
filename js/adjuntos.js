@@ -11,7 +11,9 @@ const MAXIMO = 60 * 1024 * 1024;   // 60 MB por archivo (un vídeo de móvil de 
 
 /** Acepta un Blob suelto (formato antiguo: solo foto) o un adjunto ya hecho. */
 export const comoAdjunto = (x) => (!x ? null : x instanceof Blob ? { imagen: x } : x);
-export const tieneAdjunto = (r) => Boolean(r?.imagen || r?.archivo);
+export const tieneAdjunto = (r) => Boolean(r?.imagen || r?.archivo || r?.fotos?.length);
+/** Todas las fotos de un registro: la principal (`imagen`) y las que se han ido sumando (`fotos`). */
+export const fotosDe = (r) => [r?.imagen, ...(r?.fotos ?? [])].filter((b) => b instanceof Blob);
 /** ¿El adjunto es un vídeo? (por el tipo del archivo, o por la extensión si iOS no lo dio) */
 export const esVideo = (r) => Boolean(r?.archivo) && (
   String(r.archivo.type ?? '').startsWith('video/') || /\.(mov|mp4|m4v|webm)$/i.test(r.archivoNombre ?? ''));
@@ -23,6 +25,32 @@ export function aplicar(registro, adjunto) {
   delete registro.archivoNombre;
   Object.assign(registro, comoAdjunto(adjunto) ?? {});
   return registro;
+}
+
+/**
+ * SUMA adjuntos a un registro sin borrar los que ya tiene (a diferencia de aplicar, que sustituye).
+ * La primera foto va a `imagen`; las siguientes se añaden a `fotos`. Un archivo que no es foto solo
+ * cabe si el registro no tiene nada más (un registro lleva a lo sumo un archivo).
+ * @returns {number} cuántos adjuntos NO se han podido añadir
+ */
+export function agregar(registro, adjuntos) {
+  let rechazados = 0;
+  for (const a of [].concat(adjuntos ?? []).map(comoAdjunto).filter(Boolean)) {
+    if (a.imagen) {
+      if (!registro.imagen && !registro.archivo) registro.imagen = a.imagen;
+      else (registro.fotos ??= []).push(a.imagen);
+    } else if (a.archivo && !registro.imagen && !registro.archivo) {
+      registro.archivo = a.archivo;
+      registro.archivoNombre = a.archivoNombre;
+    } else rechazados++;
+  }
+  return rechazados;
+}
+
+/** Quita TODOS los adjuntos de un registro (foto principal, fotos añadidas y archivo). */
+export function quitarTodos(registro) {
+  delete registro.fotos;
+  return aplicar(registro, null);
 }
 
 /** File → adjunto. Las fotos se reducen; lo demás se guarda tal cual (hasta 15 MB). */
@@ -82,6 +110,23 @@ export function nodoAdjunto(r) {
   t.textContent = sinDecimales(r.archivo?.size ?? 0);
   s.append(n, t);
   return s;
+}
+
+/** Todos los botones de un registro: el adjunto principal y una miniatura por cada foto añadida. */
+export function botonesAdjuntos(r, clase = 'adjunto-mini') {
+  const salida = [];
+  const principal = botonAdjunto(r, clase);
+  if (principal) salida.push(principal);
+  for (const f of r?.fotos ?? []) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = clase;
+    b.setAttribute('aria-label', 'Ver foto');
+    b.append(imagenDe(f, 'Foto adjunta'));
+    b.addEventListener('click', (e) => { e.stopPropagation(); verImagen(f); });
+    salida.push(b);
+  }
+  return salida;
 }
 
 /** Botón pequeño para las listas: toca la foto para verla grande o el archivo para abrirlo. */

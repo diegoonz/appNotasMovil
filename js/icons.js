@@ -3,6 +3,9 @@ const svg = (cuerpo) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${cuerpo}</svg>`;
 
 export const iconos = {
+  inicio: svg('<path d="M4 11.5 12 4.5l8 7"/><path d="M6 10v9a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 18 19v-9M10 20.500v-5.500h4v5.500"/>'),
+  estilo: svg('<path d="M12 3.5a8.500 8.500 0 1 0 0 17c1.400 0 2-.9 2-1.900 0-1.300-1-1.600-1-2.700 0-.9.700-1.400 1.600-1.400h2.200a3.700 3.700 0 0 0 3.700-3.700C20.500 6.700 16.700 3.500 12 3.500z"/><circle cx="8" cy="11" r=".9"/><circle cx="11" cy="7.500" r=".9"/><circle cx="15.500" cy="8.500" r=".9"/>'),
+  obsidian: svg('<path d="m12 3 6.500 6-2.500 10.500L9.500 21 5.500 13z"/><path d="M12 3 9.500 11 5.500 13M9.500 11l6.500 8.500M9.500 11v10"/>'),
   sync: svg('<path d="M19.5 9A8 8 0 0 0 5 7.5M4.5 15A8 8 0 0 0 19 16.5"/><path d="M5 3.5v4h4M19 20.5v-4h-4"/>'),
   agenda: svg('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14.5h2M13 14.5h3M8 17.5h5"/>'),
   compras: svg('<path d="M3 4h2.5l2.2 10.500h9.600L19.500 8H6.300"/><circle cx="9" cy="19" r="1.400"/><circle cx="17" cy="19" r="1.400"/>'),

@@ -1,7 +1,7 @@
 # appNotasMovil
 
 App personal para iPhone (PWA) que sustituye al bloc de notas, a Recordatorios y a tres chats de WhatsApp.
-Barra inferior: **Agenda**, **Compras**, **Notas**, **Claude** y **Más** (dentro de Más: **Recordatorios**, **Perris**, **Importar**, **Contraseñas** y **Copia de seguridad**).
+Barra inferior: **Inicio**, **Agenda** (pantalla «Hoy»), **Notas**, **Compras**, **Claude** y **Más** (Perris, Galería, Pegar y guardar, Obsidian, Estilo, Sincronización y Copia de seguridad).
 
 HTML + CSS + JavaScript puro (módulos ES), sin frameworks ni compilación: GitHub Pages sirve los archivos tal cual.
 
@@ -15,20 +15,26 @@ HTML + CSS + JavaScript puro (módulos ES), sin frameworks ni compilación: GitH
 | `index.html` | Página única: meta tags de iOS, enlaza CSS y `js/app.js`. |
 | `manifest.webmanifest` | Datos de instalación (nombre, iconos, pantalla completa, rutas `./`). |
 | `sw.js` | Service worker: guarda todo en caché para el modo avión. **Sube `CACHE_VERSION` al cambiar algo.** |
-| `css/variables.css` | Paleta, medidas y safe-areas. Retocar colores aquí. |
+| `css/variables.css` | Los tres temas (Lila, Noche Umbra, Blanco y amarillo), letras y medidas. **Único sitio con colores.** |
+| `js/tema.js` | Aplica tema, letra y fichas antes de pintar (Más → Estilo; se guarda en el dispositivo). |
+| `js/umbra.js`, `js/vistas/inicio.js` | La mascota en pixel art y la portada con atajos. |
+| `js/notas/markdown.js`, `js/vistas/obsidian.js` | Notas ↔ Markdown con el formato de la bóveda (ver «Obsidian»). |
+| `js/adjuntos.js` | Fotos y archivos de cualquier registro: `agregar()` suma, `aplicar()` sustituye. |
+| `fuentes/` | Nunito, Pixelify Sans y Literata (licencia OFL), dentro de la app para que valgan sin conexión. |
+| `tests/` | Pruebas (ver «Probar»). |
 | `css/app.css` | Pantalla completa, cabeceras, barra inferior, estados vacíos. |
-| `css/chat.css` | Burbujas, caja de texto y fondo doodle de los chats. |
+| `css/chat.css` | Lista con caja de escribir abajo (Agenda y Compras). |
 | `js/app.js` | Arranque: registra secciones, ajusta el teclado de iOS y el service worker. |
 | `js/router.js` | Barra inferior y cambio de sección sin recargar (recuerda la sección por `#hash`). |
 | `js/compras/` | Sección Compras (checklist con foto opcional): `datos.js` (almacén `compras`). |
 | `js/notas/` | Sección Notas: `datos.js` (almacén `notas`), `editor.js` (pantalla de una nota, guardado automático) y `formato.js` (estilos de párrafo, listas, tareas y negrita/cursiva/subrayado/tachado; limpia el HTML). |
-| `js/agenda/sinfecha.js` | Hoja «Sin fecha» de la Agenda (botón flotante bajo el «+»): cosas sin día, con el mismo editor que Notas. Va en el almacén `agenda` con `tipo:'sinfecha'` y sin `fecha`. |
+| `js/agenda/sinfecha.js` | Hoja «Sin fecha» de la Agenda (botón en Hoy, atajo y campo en Inicio): cosas sin día, con el mismo editor que Notas. Va en el almacén `agenda` con `tipo:'sinfecha'` y sin `fecha`. |
 | `js/claude/` | Sección Claude: enlaces, ideas e imágenes con #etiquetas (`datos.js`, almacén `ia`; `formulario.js`). |
 | `js/importar/` | Lectura de WhatsApp, Recordatorios, Perris y notas (`analizar.js`) y guardado sin duplicados (`guardar.js`). |
 | `js/claves/`, `js/copia.js` | Contraseñas cifradas y copia de seguridad. |
 | `js/compartir.js` | Lo que llega por `?destino=…` o por el portapapeles (ver «Compartir hacia la app»). |
 | `js/imagenes.js` | Reduce las fotos (1200 px, JPEG 0.8), miniaturas y visor. |
-| `css/claude.css`, `css/tema.css` | Estilo de Claude y Más; tema claro (diseño B), que se carga el último. |
+| `css/claude.css`, `css/tema.css` | Estilo de Claude y Más; capa final del diseño, que se carga la última. |
 | `js/atras.js` | Pila de «atrás»: el gesto de deslizar desde el borde izquierdo cierra la pantalla de más arriba. |
 | `js/migracion.js` | Una sola vez: pasa los mensajes de la antigua sección Claude a una nota «Claude (archivo)». |
 | `js/pulsacion.js` | Pulsación larga (la usan Compras y Recordatorios). |
@@ -37,7 +43,7 @@ HTML + CSS + JavaScript puro (módulos ES), sin frameworks ni compilación: GitH
 | `js/recordatorios/datos.js` | Almacén `recordatorios`, grupos por día, textos de fecha y carga JSON del Atajo. |
 | `js/perris/` | Sección Perris: `datos.js` (cuentas en céntimos), `formulario.js` y `ficha.js`. |
 | `js/vistas/*.js` | Un módulo por sección. |
-| `icons/`, `assets/doodle.svg` | Iconos PNG y fondo de los chats (generados). |
+| `icons/` | Iconos PNG (generados). |
 | `tools/generar_assets.py` | Regenera iconos y fondo: `py tools/generar_assets.py` (necesita Pillow). |
 
 ## Probar en el PC
@@ -46,6 +52,13 @@ HTML + CSS + JavaScript puro (módulos ES), sin frameworks ni compilación: GitH
 py -m http.server 8080
 ```
 y abrir `http://localhost:8080` (en el navegador, F12 → modo móvil). El service worker funciona en `localhost`.
+
+Pruebas:
+```
+node tests/analizar.test.mjs     (cómo entiende la Agenda lo que escribes)
+node tests/contraste.mjs         (los tres temas por encima de 4,5:1 y sin colores fuera de variables.css)
+py tests/app.py                  (la app entera a 390 px; antes: py -m pip install playwright · py -m playwright install chromium)
+```
 
 ## Publicar un cambio
 
@@ -114,7 +127,17 @@ Siempre hay vista previa antes de guardar, y lo que ya existe idéntico se salta
      **Copiar al portapapeles**.
   5. En la app, pega y pulsa **Ver vista previa**. Sin fecha, se pone mañana a las 9:00.
 
-## Contraseñas (Más → Contraseñas)
+## Obsidian (Más → Obsidian)
+
+Sin plugin: son archivos. La app guarda lo rápido (Hoy, Compras, Perris, fotos) y la bóveda lo que se queda.
+- **Llevar:** un ZIP con `Notas/<título>.md` por nota, con `tipo`, `creado`, `editado` y `uid`. Las notas cuyo título parece de contraseñas se quedan fuera salvo que lo marques.
+- **Traer:** eliges `.md` o un ZIP, ves la lista y confirmas. Con el mismo `uid` se actualiza la misma nota; hay «Deshacer».
+- Lo que va detrás de `%% fin del texto importado %%` («Relacionado») no se enseña en la app, pero se guarda y se devuelve igual.
+
+## Contraseñas (retirada el 30-12-2026)
+
+La sección solo aparece en Más si aún quedan contraseñas guardadas («Contraseñas antiguas»). No se ha borrado nada.
+
 
 - Contraseña maestra → PBKDF2 (SHA-256, 310 000 iteraciones, sal aleatoria) → AES-GCM. En la base de datos
   solo hay bytes cifrados.
@@ -125,7 +148,7 @@ Siempre hay vista previa antes de guardar, y lo que ya existe idéntico se salta
 ## Copia de seguridad (Más → Copia de seguridad)
 
 Exporta todo a un `.json` (contraseñas cifradas; **lo demás en claro**). Importar no borra nada: añade lo que
-falta. Las contraseñas solo se añaden si la copia usa tu misma maestra o, si aquí no hay ninguna, escribiendo
+falta y, si un registro ya existe (mismo `uid`), se queda el más reciente con sus fotos. Las contraseñas solo se añaden si la copia usa tu misma maestra o, si aquí no hay ninguna, escribiendo
 la maestra de la copia.
 
 ## Sincronización (iPhone ⇄ portátil)

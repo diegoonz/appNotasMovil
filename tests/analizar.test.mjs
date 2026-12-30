@@ -55,4 +55,21 @@ ok('Decimales y listas no se rompen', () => {
 ok('Hora entre paréntesis con «Hacer»', () => {
   const a = una('Jugar con Luca (12-12,30)'); assert.equal(a.hora, '12:00 – 12:30');
 });
+ok('Más formas de numerar: «1-», «II», «ii», 1 2 3 seguidos', () => {
+  const r = analizar('18 -> casa\n1- uno\nII dos\nii tres\nIII. cuatro');
+  assert.deepEqual(r.map((x) => x.tipo), Array(5).fill('hora'));
+  assert.deepEqual(r.slice(1).map((x) => x.texto), ['uno', 'dos', 'tres', 'cuatro']);
+  assert.deepEqual(analizar('18 -> casa\n1 Terminar DIN\n2 Terminar AD\n3 Cenar').map((x) => x.hora), Array(4).fill('18:00'));
+});
+ok('Palabras que parecen romanos no lo son', () => {
+  for (const t of ['x la noche Saray', 'mi madre', 'di algo', 'vi una peli', '3 bots', 'mil cosas', 'mix) raro']) assert.equal(una(t).tipo, 'suelta', t);
+});
+ok('Pasos escritos después heredan la última hora del día', () => {
+  assert.equal(analizar('1) algo', '22:30')[0].hora, '22:30');
+});
+ok('«10 - 11 clase» sigue siendo un rango, no un paso', () => {
+  assert.equal(una('10 - 11 clase').hora, '10:00 – 11:00');
+  assert.equal(una('1-2 siesta').hora, '01:00 – 02:00');
+  assert.equal(una('10- clase').hora, '10:00');
+});
 console.log(`\n${n} pruebas correctas`);

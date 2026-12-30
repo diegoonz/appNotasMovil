@@ -6,7 +6,7 @@ import { pulsacionLarga } from '../pulsacion.js';
 import { apilar } from '../atras.js';
 import * as datos from '../compras/datos.js';
 import { borrador } from '../borradores.js';
-import { aplicar, tieneAdjunto, nodoAdjunto, botonAdjunto, controlAdjunto } from '../adjuntos.js';
+import { agregar, opcionesQuitar, botonesAdjuntos, adjuntoConQuitar, controlAdjunto, AVISO_UN_ARCHIVO } from '../adjuntos.js';
 
 export default {
   id: 'compras',
@@ -19,7 +19,7 @@ export default {
     let hechos = [];
     let verHechos = true;
     let editando = null;                 // artículo que se está editando (o null)
-    let foto = null;                     // adjunto (foto o archivo) aún sin guardar
+    let fotos = [];                      // fotos o archivo aún sin guardar (se SUMAN al artículo)
     let version = 0;                     // evita que una carga lenta pise a otra más nueva
 
     const cab = cabecera({ icono: 'compras', titulo: 'Compras', sub: 'Lista de la compra' });
@@ -102,8 +102,14 @@ export default {
       // A la derecha: «Editar día» (día, mes y año), foto si la hay y la papelera
       const acciones = document.createElement('div');
       acciones.className = 'compra-acciones';
-      const mini = botonAdjunto(c, 'compra-mini');
-      if (mini) acciones.append(mini);
+      const minis = botonesAdjuntos(c, 'compra-mini');
+      if (minis.length === 1) acciones.append(...minis);
+      else if (minis.length) {                     // varias fotos: en su propia fila, debajo del texto
+        const fila = document.createElement('div');
+        fila.className = 'compra-fotos';
+        fila.append(...minis);
+        bloque.append(fila);
+      }
       const dia = document.createElement('button');
       dia.type = 'button';
       dia.className = 'compra-editar-dia';
@@ -293,7 +299,7 @@ export default {
       hoja(c.texto, [
         { texto: 'Cambiar texto', fn: () => empezarEdicion(c) },
         ...(c.diaEstimado ? [{ texto: 'Quitar día estimado', fn: async () => { c.diaEstimado = null; await datos.actualizar(c); recargar(); } }] : []),
-        ...(tieneAdjunto(c) ? [{ texto: 'Quitar adjunto', fn: async () => { aplicar(c, null); await datos.actualizar(c); recargar(); } }] : []),
+        ...opcionesQuitar(c, async () => { await datos.actualizar(c); recargar(); }),
         { texto: 'Borrar', peligro: true, fn: () => borrar(c) },
       ]);
     }
@@ -310,40 +316,40 @@ export default {
     function ajustar() {
       texto.style.height = 'auto';
       texto.style.height = Math.min(texto.scrollHeight, 132) + 'px';
-      enviar.disabled = texto.value.trim() === '' && !foto;
+      enviar.disabled = texto.value.trim() === '' && !fotos.length;
     }
     function pintarBarra() {
       barra.replaceChildren();
-      barra.hidden = !editando && !foto;
+      barra.hidden = !editando && !fotos.length;
       if (barra.hidden) return;
-      if (foto) barra.append(nodoAdjunto(foto));
+      for (const a of fotos) barra.append(adjuntoConQuitar(a, () => { fotos = fotos.filter((x) => x !== a); pintarBarra(); ajustar(); }));
       const t = document.createElement('span');
       t.className = 'chip-hora grande';
-      t.textContent = editando ? 'Editando artículo' : (foto?.imagen ? 'Foto adjunta' : 'Archivo adjunto');
+      t.textContent = editando ? 'Editando artículo' : (fotos.length > 1 ? `${fotos.length} adjuntos` : fotos[0]?.imagen ? 'Foto adjunta' : 'Archivo adjunto');
       const c = document.createElement('button');
       c.type = 'button';
       c.className = 'barra-cancelar';
       c.textContent = editando ? 'Listo' : 'Quitar';
       c.addEventListener('click', () => {
         if (editando) return acabarEdicion();
-        foto = null;
+        fotos = [];
         pintarBarra();
         ajustar();
       });
       barra.append(t, c);
     }
-    let previo = { texto: '', foto: null };     // lo que había a medias antes de editar
+    let previo = { texto: '', fotos: [] };     // lo que había a medias antes de editar
     function recuperarPrevio() {
       texto.value = previo.texto;
-      foto = previo.foto;
-      previo = { texto: '', foto: null };
+      fotos = previo.fotos;
+      previo = { texto: '', fotos: [] };
       pintarBarra();
       ajustar();
     }
     function empezarEdicion(c) {
-      if (!editando) previo = { texto: texto.value, foto };
+      if (!editando) previo = { texto: texto.value, fotos };
       editando = c;
-      foto = null;
+      fotos = [];
       texto.value = c.texto;
       pintarBarra();
       ajustar();
@@ -385,7 +391,20 @@ export default {
     document.addEventListener('visibilitychange', alOcultarEdicion);
     window.addEventListener('pagehide', () => guardarEdicion());
 
-    controlAdjunto({ boton: adjuntar, area: texto, alCambiar: (a) => { foto = a; pintarBarra(); ajustar(); } });
+    controlAdjunto({ boton: adjuntar, area: texto, alCambiar: async (a) => {
+      if (!a) return;
+      if (editando) {                                      // al editar se guarda en el acto: no se puede perder
+        const c = editando;
+        if (agregar(c, a)) { toast(AVISO_UN_ARCHIVO); return; }
+        await datos.actualizar(c);
+        toast(a.imagen ? 'Foto añadida' : 'Archivo añadido');
+        recargar();
+        return;
+      }
+      fotos = [...fotos, a];
+      pintarBarra();
+      ajustar();
+    } });
 
     texto.addEventListener('input', ajustar);
     texto.addEventListener('input', programarEdicion);
@@ -398,12 +417,12 @@ export default {
     caja.addEventListener('submit', async (e) => {
       e.preventDefault();
       const lineas = datos.dividir(texto.value);
-      const adjunta = foto;
-      if (!lineas.length && !adjunta) return;
-      if (!lineas.length) lineas.push(editando ? editando.texto : (adjunta.archivoNombre || 'Foto'));
+      const adjunta = fotos;
+      if (!lineas.length && !adjunta.length) return;
+      if (!lineas.length) lineas.push(editando ? editando.texto : (adjunta[0].archivoNombre || 'Foto'));
       // Se vacía la caja ANTES del primer await: un segundo toque rápido ya no encuentra nada (sin duplicados)
       texto.value = '';
-      foto = null;
+      fotos = [];
       ajustar();
       if (!editando) { borr.borrar(); pintarBarra(); }
       try {
@@ -412,10 +431,10 @@ export default {
           const c = editando;
           const [primera, ...resto] = lineas;
           if (pendientes.some((x) => x.id !== c.id && x.texto.toLocaleLowerCase('es') === primera.toLocaleLowerCase('es'))) {
-            texto.value = primera; foto = adjunta; ajustar(); pintarBarra(); toast('Ya hay otro igual en la lista'); return;
+            texto.value = primera; fotos = adjunta; ajustar(); pintarBarra(); toast('Ya hay otro igual en la lista'); return;
           }
           c.texto = primera;
-          if (adjunta) aplicar(c, adjunta);
+          if (agregar(c, adjunta)) toast(AVISO_UN_ARCHIVO);
           editando = null;
           pintarBarra();
           await datos.actualizar(c);
@@ -425,22 +444,22 @@ export default {
           const ya = new Map(pendientes.map((c) => [c.texto.toLocaleLowerCase('es'), c]));
           let repetidos = 0;
           for (const [n, t] of lineas.entries()) {
-            const imagen = n === 0 ? adjunta : null;
+            const suyas = n === 0 ? adjunta : [];
             const igual = ya.get(t.toLocaleLowerCase('es'));
             if (igual !== undefined) {
               // Si ya estaba y ahora llega con foto, se le pone la foto en vez de perderla
-              if (imagen && igual) { aplicar(igual, imagen); await datos.actualizar(igual); }
+              if (suyas.length && igual) { agregar(igual, suyas); await datos.actualizar(igual); }
               else repetidos++;
               continue;
             }
             ya.set(t.toLocaleLowerCase('es'), null);
-            await datos.crear(t, imagen);
+            await datos.crear(t, suyas);
           }
           if (repetidos) toast(repetidos === 1 ? 'Ya estaba en la lista' : `${repetidos} ya estaban en la lista`);
         }
       } catch (err) {
         console.error('No se pudo guardar la compra', err);
-        texto.value = lineas.join('\n'); foto = adjunta; ajustar(); borr.guardar(); pintarBarra();
+        texto.value = lineas.join('\n'); fotos = adjunta; ajustar(); borr.guardar(); pintarBarra();
         toast('No se pudo guardar. Lo escrito sigue en la caja');
         return;
       }

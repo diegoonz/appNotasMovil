@@ -5,7 +5,7 @@ import { pulsacionLarga } from '../pulsacion.js';
 import { copiar } from '../notas/editor.js';
 import { crear as crearNota, fechaCorta } from '../notas/datos.js';
 import { imagenDe, verImagen, aPng } from '../imagenes.js';
-import { abrirArchivo, nodoAdjunto } from '../adjuntos.js';
+import { abrirArchivo, nodoAdjunto, adjuntosDe, fotosDe } from '../adjuntos.js';
 import { pegarYGuardar } from '../compartir.js';
 import { abrirFormulario } from '../claude/formulario.js';
 import * as datos from '../claude/datos.js';
@@ -70,14 +70,14 @@ export default {
 
     function abrir(i) {
       if (i.url) window.open(i.url, '_blank', 'noopener');
-      else if (i.imagen) verImagen(i.imagen);
+      else if (i.imagen) verImagen(fotosDe(i));
       else if (i.archivo) abrirArchivo(i);
       else editar(i);
     }
 
     async function pasarANotas(i) {
       const texto = [i.texto, i.url && !i.texto.includes(i.url) ? i.url : ''].filter(Boolean).join('\n');
-      await crearNota(texto || i.archivoNombre || 'Foto', i.imagen ? { imagen: i.imagen } : i.archivo ? { archivo: i.archivo, archivoNombre: i.archivoNombre } : null);
+      await crearNota(texto || i.archivoNombre || 'Foto', adjuntosDe(i));
       toast('Copiado a Notas');
     }
 
@@ -108,7 +108,9 @@ export default {
       if (i.imagen) {
         const marco = document.createElement('div');
         marco.className = 'claude-media';
-        marco.append(imagenDe(i.imagen));
+        const fotos = fotosDe(i);
+        marco.append(...fotos.map((f) => imagenDe(f)));
+        marco.classList.toggle('varias', fotos.length > 1);
         art.append(marco);
       } else if (i.archivo) {
         const marco = document.createElement('div');

@@ -6,7 +6,7 @@ import { pulsacionLarga } from '../pulsacion.js';
 import { copiar } from '../notas/editor.js';
 import { fechaCorta } from '../notas/datos.js';
 import { apilar } from '../atras.js';
-import { aplicar, botonAdjunto } from '../adjuntos.js';
+import { aplicar, botonesAdjuntos } from '../adjuntos.js';
 import * as datos from './datos.js';
 
 /**
@@ -164,8 +164,14 @@ export function abrirFicha(raiz, ctx, clave, alCerrar) {
     const cant = document.createElement('span');
     cant.className = 'perris-mov-cantidad';
     cant.textContent = datos.eur(m.centimos);
-    const adj = botonAdjunto(m, 'compra-mini');
-    li.append(izq, ...(adj ? [adj] : []), cant);
+    const adj = botonesAdjuntos(m, 'compra-mini');
+    if (adj.length > 1) {                        // varias: en fila, debajo del concepto
+      const fila = document.createElement('div');
+      fila.className = 'compra-fotos';
+      fila.append(...adj);
+      izq.append(fila);
+    }
+    li.append(izq, ...(adj.length === 1 ? adj : []), cant);
     pulsacionLarga(li, () => opciones(m));
     return li;
   }

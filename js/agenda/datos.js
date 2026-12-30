@@ -31,11 +31,14 @@ export async function itemsDia(fecha) {
  */
 export async function anadir(fecha, texto, hora = null, adjunto = null) {
   const adjuntos = [].concat(adjunto ?? []);                  // uno o varios
-  const partes = analizar(texto);
+  // Unos pasos («1)», «II)»…) escritos después se pegan a la última hora que apuntaste ese día
+  const previa = (await itemsDia(fecha)).filter((i) => tipoDe(i) === 'hora' && i.hora).at(-1);
+  const partes = analizar(texto, previa?.hora ?? null);
   if (!partes.length && adjuntos.length) partes.push({ tipo: 'suelta', texto: adjuntos[0].archivoNombre || 'Foto' });   // solo adjuntos
   if (partes[0] && hora && partes[0].tipo !== 'lista' && !partes[0].hora) {
     partes[0] = { ...partes[0], tipo: 'hora', hora };
   }
+  let primero = null;                                        // id del primer apunte creado, para enseñarlo
   const creada = Date.now();                                 // las líneas de un mismo bloque comparten momento: se leen en el orden en que las escribiste
   for (const [i, p] of partes.entries()) {
     const r = { fecha, tipo: p.tipo, texto: p.texto, orden: nuevoOrden(), creada };
@@ -43,9 +46,41 @@ export async function anadir(fecha, texto, hora = null, adjunto = null) {
     if (p.tipo === 'lista') { r.items = p.items; r.hecho = false; }
     else r.hecho = false;
     if (i === 0) agregar(r, adjuntos);
-    await guardar(ALMACEN, r);
+    const id = await guardar(ALMACEN, r);
+    primero ??= id;
   }
-  return partes.length;
+  return primero;
+}
+
+/**
+ * Aplica a un apunte lo escrito al editarlo (primera línea): texto, hora y tipo, sin perder nada.
+ * Si el texto trae su hora («17 peluquero») manda esa; si no, la del reloj (`hora`). Un paso sigue siendo paso.
+ * Devuelve el texto de las líneas de más, que pasan a ser apuntes nuevos ('' si no hay).
+ */
+export function editarCon(item, texto, hora) {
+  const lineas = String(texto).split(/\r?\n/);
+  const n = lineas.findIndex((l) => l.trim());
+  if (n < 0) return '';
+  const [p] = analizar(lineas[n]);
+  if (!p || p.tipo === 'lista') return '';
+  const escrita = p.hora && !p.heredada ? p.hora : null;
+  const nueva = escrita ?? (hora || null);
+  const paso = p.paso ?? item.paso;
+  const antes = JSON.stringify([item.texto, item.hora, item.tipo, item.paso]);
+  item.texto = p.texto;
+  if (nueva || paso) { item.tipo = 'hora'; item.hora = nueva ?? ''; } else { item.tipo = 'suelta'; delete item.hora; }
+  if (paso) item.paso = paso; else delete item.paso;
+  if (JSON.stringify([item.texto, item.hora, item.tipo, item.paso]) !== antes) item.editada = Date.now();
+  return lineas.slice(n + 1).join('\n').trim();
+}
+
+/** Si cambia la hora de un apunte, sus pasos («1)», «II)»…) se van con él. */
+export async function llevarPasos(item, horaAntes) {
+  if (item.paso || !horaAntes || !item.hora || item.hora === horaAntes) return;
+  for (const i of (await itemsDia(item.fecha)).filter((x) => x.orden > item.orden && tipoDe(x) === 'hora')) {
+    if (!i.paso) break;                                     // empieza otro tramo
+    if (i.hora === horaAntes) await guardar(ALMACEN, { ...i, hora: item.hora });
+  }
 }
 
 export const actualizar = (item) => {

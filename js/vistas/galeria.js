@@ -3,10 +3,11 @@
 //   · Crear ZIP: un solo archivo con todo, que se puede guardar en Archivos o en Drive y volver a importar.
 // La copia de seguridad (JSON) NO incluye estos archivos: van aquí. Antes de cada copia la app te avisa
 // si hay archivos que no has guardado fuera.
-import { cabecera, estadoVacio, toast } from '../ui.js';
+import { cabecera, estadoVacio, toast, hoja } from '../ui.js';
 import { iconos } from '../icons.js';
+import { pulsacionLarga } from '../pulsacion.js';
 import { verImagen } from '../imagenes.js';
-import { verVideo, esVideo } from '../adjuntos.js';
+import { verVideo, esVideo, leerAdjunto } from '../adjuntos.js';
 import * as galeria from '../galeria/datos.js';
 
 /** ¿Es una foto? (la principal de un registro, o una de las que se han ido añadiendo) */
@@ -48,6 +49,7 @@ export default {
   id: 'galeria',
   titulo: 'Galería',
   icono: 'galeria',
+  padre: 'menu',
   montar(el) {
     const cab = cabecera({ icono: 'galeria', titulo: 'Galería', sub: 'Fotos y vídeos de toda la app' });
     const sub = cab.querySelector('.sub');
@@ -75,7 +77,27 @@ export default {
     entrada.accept = '.zip,application/zip';
     entrada.hidden = true;
     importar.append(entrada);
-    barra.append(seleccionar, fotos, zip, importar);
+    // «Añadir»: varias a la vez; cada una se guarda aparte, así que ninguna sustituye a otra
+    const anadir = document.createElement('label');
+    anadir.className = 'boton-archivo gal-anadir';
+    anadir.innerHTML = `${iconos.mas}<span>Añadir fotos o vídeos</span>`;
+    const nuevas = document.createElement('input');
+    nuevas.type = 'file';
+    nuevas.multiple = true;
+    nuevas.accept = 'image/*,video/*';
+    nuevas.hidden = true;
+    anadir.append(nuevas);
+    nuevas.addEventListener('change', async () => {
+      const lista = [...nuevas.files];
+      nuevas.value = '';
+      let bien = 0;
+      for (const f of lista) {
+        try { await galeria.anadir(await leerAdjunto(f)); bien++; } catch (e) { console.warn(e); toast(`No se pudo añadir: ${e.message}`); }
+      }
+      if (bien) toast(bien === 1 ? 'Añadida a la Galería' : `${bien} añadidas a la Galería`);
+      recargar();
+    });
+    barra.append(anadir, seleccionar, fotos, zip, importar);
 
     const ayuda = document.createElement('p');
     ayuda.className = 'ayuda';
@@ -145,6 +167,16 @@ export default {
         ok.setAttribute('aria-label', 'Ya guardado fuera de la app');
         b.append(ok);
       }
+      // Lo añadido desde aquí se puede quitar aquí (mantener pulsado); lo demás se quita en su sección
+      pulsacionLarga(b, () => {
+        if (modoSeleccion) return;
+        if (m.origen !== 'Galería') { toast(`Esta está en ${m.origen}: se quita desde allí`); return; }
+        hoja('Archivo de la Galería', [{ texto: 'Quitar de la Galería', peligro: true, fn: async () => {
+          const deshacer = await galeria.quitarSuelto(m.uid);
+          recargar();
+          if (deshacer) toast('Quitado', { texto: 'Deshacer', fn: async () => { await deshacer(); recargar(); } });
+        } }]);
+      });
       b.addEventListener('click', () => {
         if (modoSeleccion) {
           seleccion.has(clave) ? seleccion.delete(clave) : seleccion.add(clave);

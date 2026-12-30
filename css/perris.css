@@ -20,7 +20,7 @@
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .perris-cifra.ok strong, .perris-importe.positivo, .perris-saldo.positivo strong { color: var(--ok); }
-.perris-cifra.magenta strong, .perris-importe.negativo, .perris-saldo.negativo strong { color: var(--magenta); }
+.perris-cifra.magenta strong, .perris-importe.negativo, .perris-saldo.negativo strong { color: var(--rosa); }
 .perris-cifra.cero strong, .perris-importe.cero, .perris-saldo.cero strong { color: var(--texto-2); }
 
 /* ---------- Tarjetas de personas ---------- */
@@ -40,8 +40,8 @@
   width: 42px; height: 42px;
   border-radius: 50%;
   display: grid; place-items: center;
-  background: linear-gradient(145deg, var(--acento), var(--burbuja-mia-2));
-  color: #fff; font-size: 18px; font-weight: 600;
+  background: var(--acento);
+  color: var(--sobre-acento); font-size: 18px; font-weight: 600;
 }
 .perris-cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .perris-cuerpo strong { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -82,8 +82,8 @@
   border: 1px solid var(--linea);
   font-size: 15px; font-weight: 600;
 }
-.perris-btn.principal { background: linear-gradient(145deg, var(--acento), var(--burbuja-mia-2)); border-color: transparent; color: #fff; }
-.perris-btn.suave { width: 100%; background: transparent; color: #C4B5FD; }
+.perris-btn.principal { background: var(--acento); border-color: transparent; color: var(--sobre-acento); }
+.perris-btn.suave { width: 100%; background: transparent; color: var(--acento); }
 .perris-movs { list-style: none; margin: 14px 0 0; padding: 0; }
 .perris-mov {
   display: flex; align-items: center; gap: 12px;
@@ -100,14 +100,14 @@
 .perris-mov-fecha { font-size: 12.5px; color: var(--texto-2); }
 .perris-mov-cantidad { flex: none; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .perris-mov.me-deben .perris-mov-cantidad { color: var(--ok); }
-.perris-mov.debo .perris-mov-cantidad { color: var(--magenta); }
+.perris-mov.debo .perris-mov-cantidad { color: var(--rosa); }
 .perris-mov.pago { background: transparent; border-style: dashed; }
 .perris-mov.pago .perris-mov-cantidad { color: var(--texto-2); font-weight: 500; }
 .perris-etiqueta {
   align-self: flex-start; margin-top: 3px;
   padding: 1px 8px;
   border-radius: 8px;
-  background: rgba(139, 92, 246, 0.2); color: #C4B5FD;
+  background: var(--acento-suave); color: var(--acento);
   font-size: 12px; font-weight: 600;
 }
 .perris-nota { margin: 14px 4px 56px; text-align: center; font-size: 12.5px; color: var(--texto-2); }
@@ -116,7 +116,7 @@
 .perris-fondo {
   position: absolute; inset: 0; z-index: 30;
   display: flex; align-items: flex-end;
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--velo);
   animation: aparece 0.15s ease;
 }
 .perris-panel {
@@ -161,20 +161,20 @@ body.teclado .perris-panel { padding-bottom: 12px; }
   background: var(--cabecera); border: 1px solid var(--linea);
   color: var(--texto-2); font-size: 15px; font-weight: 600;
 }
-.perris-tipos button[aria-pressed="true"][data-tipo="me-deben"] { background: rgba(52, 211, 153, 0.18); border-color: var(--ok); color: var(--ok); }
-.perris-tipos button[aria-pressed="true"][data-tipo="debo"] { background: rgba(217, 70, 239, 0.18); border-color: var(--magenta); color: var(--magenta); }
+.perris-tipos button[aria-pressed="true"][data-tipo="me-deben"] { background: var(--ok-suave); border-color: var(--ok); color: var(--ok); }
+.perris-tipos button[aria-pressed="true"][data-tipo="debo"] { background: var(--rosa-suave); border-color: var(--rosa); color: var(--rosa); }
 .perris-acciones { display: flex; gap: 10px; margin-top: 2px; }
 .perris-acciones button { flex: 1; min-height: 48px; border-radius: 14px; font-size: 16px; font-weight: 600; }
 .perris-acciones .cancelar { background: var(--cabecera); color: var(--texto-2); }
-.perris-acciones .guardar { background: linear-gradient(145deg, var(--acento), var(--burbuja-mia-2)); color: #fff; }
+.perris-acciones .guardar { background: var(--acento); color: var(--sobre-acento); }
 .perris-acciones .guardar:disabled { opacity: 0.4; }
 
 /* Formulario a pantalla completa (lo que queda sin el teclado): guardar y salir son iconos arriba a la derecha */
 .perris-panel { height: 100%; max-height: 100%; border-radius: 0; border-top: 0; }
-.perris-barra { display: flex; align-items: center; gap: 8px; min-height: 48px; padding-right: 56px; }   /* deja sitio al botón flotante de Más */
+.perris-barra { display: flex; align-items: center; gap: 8px; min-height: 48px; }
 .perris-titulo { flex: 1; min-width: 0; margin: 0; font-size: 17px; font-weight: 700; color: var(--texto); }
 .perris-icono { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; }
 .perris-icono svg { width: 22px; height: 22px; }
-.perris-icono.guardar { background: linear-gradient(145deg, var(--acento), var(--burbuja-mia-2)); color: #fff; }
+.perris-icono.guardar { background: var(--acento); color: var(--sobre-acento); }
 .perris-icono.salir { background: var(--cabecera); color: var(--texto-2); }
 .perris-icono:disabled { opacity: 0.4; }

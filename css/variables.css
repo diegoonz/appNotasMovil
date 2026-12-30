@@ -1,48 +1,152 @@
-/* Paleta y medidas. Cambia aquí un valor y se actualiza en toda la app. */
+/* Colores, letras y medidas. ÚNICO sitio con colores escritos: el resto del CSS usa estas variables.
+   Tres temas (los elige Más → Estilo; js/tema.js pone data-tema en <html>):
+     lila      «Lila de tu app», de día
+     noche     «Noche Umbra», de noche (el principal)
+     amarillo  «Blanco y amarillo», alternativo
+   Morado = acción · Rosa = atención · Crema = lectura (solo texto).
+   Tras tocar un color: node tests/contraste.mjs (todo el texto debe pasar de 4,5:1). */
+
+@font-face { font-family: "Nunito"; src: url("../fuentes/nunito.woff2") format("woff2"); font-weight: 200 1000; font-display: swap; }
+@font-face { font-family: "Pixelify Sans"; src: url("../fuentes/pixelify-sans.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "Literata"; src: url("../fuentes/literata.woff2") format("woff2"); font-weight: 200 900; font-display: swap; }
+
+/* ---------- Lila de tu app (día) ---------- */
+:root, [data-tema="lila"] {
+  color-scheme: light;
+  --fondo: #f1ecfb;
+  --panel: #ffffff;              /* tarjetas */
+  --cabecera: #f6f2fd;           /* rellenos suaves: campos, botones secundarios */
+  --linea: #ded5f0;              /* bordes */
+  --texto: #231a3d;
+  --texto-2: #655b80;
+  --acento: #6b3fd4;             /* acción, enlaces y casillas */
+  --acento-2: #5b2fc9;           /* acción oscura */
+  --sobre-acento: #ffffff;       /* texto encima de la acción */
+  --acento-suave: #e6dcfb;
+  --etiqueta: #cdbbf5;           /* etiqueta de los títulos */
+  --etiqueta-texto: #231a3d;
+  --cab-fondo: var(--fondo);     /* franja de la cabecera */
+  --cab-texto: var(--texto);
+  --cab-texto-2: var(--texto-2);
+  --rosa: #c2256f;               /* atención */
+  --sobre-rosa: #ffffff;
+  --rosa-suave: #fde7f1;
+  --rosa-linea: #f3bcd6;
+  --ok: #0a7552;
+  --sobre-ok: #ffffff;
+  --ok-suave: #d6f5e8;
+  --peligro: #c22a2a;
+  --sobre-peligro: #ffffff;
+  --hecho-fondo: #e9e4f3;        /* lo ya hecho: gris */
+  --hecho-texto: #696179;
+  --nav-fondo: #231a3d;          /* barra inferior, avisos y visor */
+  --nav-linea: #231a3d;
+  --nav-texto: #d9cdf5;
+  --nav-activo: #231a3d;
+  --nav-activo-fondo: #cdbbf5;
+  --velo: rgba(35, 26, 61, 0.4);
+  --velo-fuerte: rgba(23, 17, 42, 0.96);
+  --sombra-color: rgba(80, 50, 160, 0.1);
+}
+
+/* ---------- Noche Umbra (principal) ---------- */
+[data-tema="noche"] {
+  color-scheme: dark;
+  --fondo: #17111f;
+  --panel: #231a3e;
+  --cabecera: #211830;
+  --linea: #3f3057;
+  --texto: #e8e1c8;
+  --texto-2: #b9b199;
+  --acento: #bb9bff;
+  --acento-2: #cbb0ff;
+  --sobre-acento: #17111f;       /* el blanco sobre #bb9bff no se lee (2,3:1) */
+  --acento-suave: #38295f;
+  --etiqueta: #35215f;
+  --etiqueta-texto: #cbb0ff;
+  --rosa: #ff8fc0;
+  --sobre-rosa: #17111f;
+  --rosa-suave: #3d1c3b;
+  --rosa-linea: #6d3560;
+  --ok: #7fe0b6;
+  --sobre-ok: #17111f;
+  --ok-suave: #1b3b3a;
+  --peligro: #ff9a94;
+  --sobre-peligro: #17111f;
+  --hecho-fondo: #1e172c;
+  --hecho-texto: #9a93a0;
+  --nav-fondo: #211830;
+  --nav-linea: #3f3057;
+  --nav-texto: #cbbdf0;
+  --nav-activo: #17111f;
+  --nav-activo-fondo: #bb9bff;
+  --velo: rgba(8, 5, 14, 0.62);
+  --velo-fuerte: rgba(8, 5, 14, 0.97);
+  --sombra-color: rgba(0, 0, 0, 0.22);
+}
+
+/* ---------- Blanco y amarillo (alternativo) ---------- */
+[data-tema="amarillo"] {
+  color-scheme: light;
+  --fondo: #ffffff;
+  --panel: #ffffff;
+  --cabecera: #f5f5f6;
+  --linea: #dedee3;
+  --texto: #16161a;
+  --texto-2: #5d5d68;
+  --acento: #c4231f;
+  --acento-2: #a31a17;
+  --sobre-acento: #ffffff;
+  --acento-suave: #fdecea;
+  --etiqueta: #ffd84d;
+  --etiqueta-texto: #16161a;
+  --cab-fondo: #ffd84d;
+  --cab-texto: #16161a;
+  --cab-texto-2: #4a4320;
+  --rosa: #a3195b;
+  --rosa-suave: #fdeaf3;
+  --rosa-linea: #f0bdd5;
+  --hecho-fondo: #f0f0f2;
+  --hecho-texto: #666670;
+  --nav-fondo: #16161a;
+  --nav-linea: #16161a;
+  --nav-texto: #dcdce2;
+  --nav-activo: #16161a;
+  --nav-activo-fondo: #ffd84d;
+  --velo: rgba(22, 22, 26, 0.45);
+  --velo-fuerte: rgba(22, 22, 26, 0.96);
+  --sombra-color: rgba(22, 22, 26, 0.08);
+}
+
 :root {
-  /* Fondos: diseño B (claro, lila, tipo Structured) */
-  --fondo: #F7F5FF;            /* lila muy suave de fondo */
-  --panel: #FFFFFF;            /* tarjetas */
-  --cabecera: #F1ECFC;         /* rellenos secundarios: campos, botones suaves */
-  --linea: rgba(60, 30, 120, 0.08);
-  --sombra: 0 2px 12px rgba(80, 50, 160, 0.07);
-  --nav-fondo: #221C35;        /* barra inferior flotante oscura */
+  /* Umbra, la mascota (js/umbra.js): siempre con sus colores */
+  --umbra-1: #6b45b8;
+  --umbra-2: #1a1230;
+  --umbra-3: #2b1b52;
+  --umbra-4: #ffd84d;
+  --umbra-5: #fff6c9;
+  --umbra-6: #c2256f;
 
-  /* Morado de marca + rosa de acción */
-  --burbuja-mia: #6D28D9;
-  --burbuja-mia-2: #7C3AED;
-  --burbuja-otra: #FFFFFF;
-  --acento: #7C3AED;
-  --acento-2: #7C3AED;
-  --acento-suave: #EDE7FD;
-  --magenta: #EC4899;
+  /* Sombras: suaves, nunca pesadas */
+  --sombra: 0 2px 10px var(--sombra-color);
+  --sombra-alta: 0 8px 24px var(--sombra-color);
 
-  /* Texto */
-  --texto: #221C35;
-  --texto-2: #8B84A3;
-  --texto-3: rgba(34, 28, 53, 0.5);
-
-  /* Estados */
-  --ok: #10B981;
-  --aviso: #F59E0B;
-  --peligro: #EF4444;
+  /* Letras: Más → Estilo cambia data-letra */
+  --fuente: "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --fuente-titulo: var(--fuente);
 
   /* Medidas */
   --tactil: 44px;
   --alto-cabecera: 56px;
   --alto-nav: 56px;
-  --radio: 18px;
-  --radio-burbuja: 12px;
+  --radio: 16px;
+  --radio-etiqueta: 12px;
 
   /* Safe areas del iPhone (isla dinámica y barra de inicio) */
   --sa-top: env(safe-area-inset-top, 0px);
   --sa-bottom: env(safe-area-inset-bottom, 0px);
   --sa-left: env(safe-area-inset-left, 0px);
   --sa-right: env(safe-area-inset-right, 0px);
-
-  /* Tipografía del sistema (San Francisco en iOS) */
-  --fuente: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-
-  /* Fondo doodle de los chats */
-  --doodle: url("../assets/doodle.svg");
 }
+:root[data-letra="pixel"] { --fuente-titulo: "Pixelify Sans", "Nunito", sans-serif; }
+:root[data-letra="libro"] { --fuente: "Literata", Georgia, serif; }

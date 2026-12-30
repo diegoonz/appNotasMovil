@@ -74,6 +74,7 @@ export function hoja(titulo, opciones) {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = o.texto;
+    if (o.nodo) { b.classList.add('con-nodo'); b.prepend(o.nodo); }
     if (o.peligro) b.classList.add('peligro');
     b.addEventListener('click', () => { cerrar(); o.fn(); });
     panel.append(b);

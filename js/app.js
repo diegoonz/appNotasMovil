@@ -13,6 +13,9 @@ import compras from './vistas/compras.js';
 import notas from './vistas/notas.js';
 import galeria from './vistas/galeria.js';
 import perris from './vistas/perris.js';
+import inicio from './vistas/inicio.js';
+import estilo from './vistas/estilo.js';
+import obsidian from './vistas/obsidian.js';
 
 import { pedirPersistencia } from './db.js';
 import { migrarClaude } from './migracion.js';
@@ -23,14 +26,14 @@ import { iniciarBarraPegar } from './barra-pegar.js';
 pedirPersistencia();   // pide a iOS que no borre los datos guardados
 
 // El orden de este array es el orden de la barra inferior (las que tienen `padre: 'menu'` no salen en ella:
-// se abren desde el botón de arriba a la derecha, ver menu.js).
-const SECCIONES = [agenda, compras, notas, perris, claude, galeria, pegar, importar, claves, sincronizacion, copia];
+// se abren desde «Más», ver menu.js).
+const SECCIONES = [inicio, agenda, notas, compras, claude, perris, galeria, pegar, importar, obsidian, estilo, claves, sincronizacion, copia];
 
 // La sección Claude se retiró: sus mensajes pasan a una nota antes de abrir Notas
 // atenderEnlace guarda lo que llegue en la URL (?destino=…) antes de pintar la primera pantalla
 migrarClaude()
   .finally(() => atenderEnlace().catch((e) => console.error('No se pudo guardar lo compartido', e)))
-  .finally(() => iniciarRouter(SECCIONES, 'agenda'));
+  .finally(() => iniciarRouter(SECCIONES, 'inicio'));
 
 // ---- Teclado en iPhone ----
 // 1) La barra inferior se esconde en cuanto se enfoca un campo de texto (focusin/focusout): es
@@ -124,7 +127,7 @@ document.addEventListener('dblclick', (e) => { if (!esCampo(e.target)) e.prevent
   document.addEventListener('touchcancel', () => { ini = null; }, { passive: true });
 }
 
-// ---- Menú de arriba a la derecha y barra «Pegar» ----
+// ---- Menú «Más» y barra «Pegar» ----
 iniciarMenu();
 iniciarBarraPegar();
 

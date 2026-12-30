@@ -19,8 +19,13 @@ const H = '(?:h(?![a-záéíóúüñ]))?';
 // Hora suelta al principio: "11 - 11,30 ->", "17h", "9:30 -", "10,15 h", "14 pelu"
 const RANGO = new RegExp(
   `^\\s*(\\d{1,2}(?:[:.,]\\d{2})?\\s*${H})(?:\\s*[-–]\\s*(\\d{1,2}(?:[:.,]\\d{2})?\\s*${H}))?\\s*(->|→|[-–]>|[-–:])?\\s*(.*)$`, 'i');
-// Paso numerado o con romanos: "1) algo", "2. algo", "II) algo", "i) algo"
-const PASO = /^\s*(\d{1,3}|[ivxlcdm]{1,6})(\)\s*|\.\s+)(.+)$/i;
+// Paso numerado o con romanos: "1) algo", "2. algo", "1- algo", "II) algo", "i) algo", "III - algo"
+const ROMANO = '(?=[ivx])x{0,3}(?:ix|iv|v?i{0,3})';
+const PASO = new RegExp(`^\\s*(?:((?:\\d{1,3}|${ROMANO})(?:\\)|\\.-))\\s*|((?:\\d{1,3}|${ROMANO})\\.)\\s+|((?:[1-6]|${ROMANO})\\s?[-–:])\\s+)(.+)$`, 'i');
+// Romano sin signo detrás: "II mandar", "ii mandar". Los que son palabras o letras sueltas (v, x, vi…) no cuentan.
+const ROMANO_SOLO = /^\s*(I{1,3}|IV|VI{1,3}|IX|i{1,3}|iv|vii|viii)\s+(.+)$/;
+// Número sin signo detrás: "1 Terminar". Solo cuenta si forma serie con la línea de al lado (1, 2, 3…)
+const NUMERO_SOLO = /^\s*(?:[-•*]+\s*)?(\d{1,2})\s+(\D.*)$/;
 // «20 minutos», «8 kg»… no son una hora aunque empiecen por un número
 const UNIDAD = /^(?:min(?:utos?)?|horas?|€|euros?|kg|km|veces|d[ií]as?|semanas?|meses|años|%|x)\b/i;
 // Hora entre paréntesis: "Jugar con Luca (12-12,30)"
@@ -61,9 +66,27 @@ function limpiar(t) {
 }
 
 /** Quita el marcador de paso y dice cuál era: "II) mandar" → { paso: 'II)', resto: 'mandar' }. */
-function quitarPaso(linea) {
+function quitarPaso(linea, enSerie) {
   const m = linea.match(PASO);
-  return m ? { paso: `${m[1]}${m[2].trim()}`, resto: m[3] } : { paso: null, resto: linea };
+  if (m) return { paso: (m[1] ?? m[2] ?? m[3]).replace(/\s/g, ''), resto: m[4] };
+  const r = linea.match(ROMANO_SOLO);
+  if (r) return { paso: `${r[1]})`, resto: r[2] };
+  const n = enSerie && linea.match(NUMERO_SOLO);
+  if (n) return { paso: `${n[1]})`, resto: n[2] };
+  return { paso: null, resto: linea };
+}
+
+/** Qué líneas «1 algo», «2 algo»… van seguidas y suben de uno en uno: son pasos, no cantidades. */
+function lineasEnSerie(lineas) {
+  const num = lineas.map((l) => Number(l.match(NUMERO_SOLO)?.[1] ?? NaN));
+  const serie = new Set();
+  for (let i = 0; i < num.length; i++) {
+    if (num[i] !== 1) continue;
+    let j = i;
+    while (num[j + 1] === num[j] + 1) j++;
+    if (j > i) for (let k = i; k <= j; k++) serie.add(k);
+  }
+  return serie;
 }
 
 /** Devuelve { hora, texto } si la línea empieza por una hora o la trae entre paréntesis; si no, null. */
@@ -97,9 +120,9 @@ function buscarHora(linea) {
  * Una línea suelta: con hora → «hora»; con número o romano → «hora» pegada a la última hora (o sin hora si
  * aún no hay ninguna); sin ninguna de las dos cosas → «suelta» (Para hacer).
  */
-function analizarLinea(lineaCruda, ultimaHora) {
+function analizarLinea(lineaCruda, ultimaHora, enSerie) {
   const linea = lineaCruda.replace(/^\s*[-•*]+\s*/, '');      // "-17h pelu" es "17h pelu"
-  const { paso, resto } = quitarPaso(linea);
+  const { paso, resto } = quitarPaso(linea, enSerie);
   if (paso) {
     const h = buscarHora(resto);
     if (h) return { tipo: 'hora', hora: h.hora, texto: h.texto, paso };            // «1) 15-16 hacer…»: trae la suya
@@ -114,13 +137,16 @@ function analizarLinea(lineaCruda, ultimaHora) {
 
 /**
  * Texto → lista de apuntes { tipo, texto, hora?, items? }, en el mismo orden en que se escribieron.
+ * `horaPrevia`: la última hora ya guardada ese día, para que unos pasos escritos después se peguen a ella.
  * @returns {Array<object>}
  */
-export function analizar(texto) {
+export function analizar(texto, horaPrevia = null) {
   const salida = [];
   let lista = null;                              // la lista que se está leyendo (o null)
-  let ultimaHora = null;                         // la hora del último apunte con hora (para los pasos 1), 2)…)
-  for (const crudo of String(texto ?? '').split(/\r?\n/)) {
+  let ultimaHora = horaPrevia;                         // la hora del último apunte con hora (para los pasos 1), 2)…)
+  const lineas = String(texto ?? '').split(/\r?\n/);
+  const serie = lineasEnSerie(lineas);
+  for (const [i, crudo] of lineas.entries()) {
     const linea = crudo.trim();
     if (!linea) { lista = null; continue; }
     const cabecera = linea.match(CABECERA_LISTA);
@@ -142,7 +168,7 @@ export function analizar(texto) {
       }
       continue;
     }
-    const a = analizarLinea(linea, ultimaHora);
+    const a = analizarLinea(linea, ultimaHora, serie.has(i));
     if (a) {
       if (a.tipo === 'hora' && a.hora && !a.heredada) ultimaHora = a.hora;
       salida.push(a);

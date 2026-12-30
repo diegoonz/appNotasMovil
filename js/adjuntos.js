@@ -4,7 +4,7 @@
 // Se puede adjuntar con el clip (fototeca, cámara o Archivos) o pegando en la caja de texto.
 import { reducir, imagenDe, verImagen } from './imagenes.js';
 import { iconos } from './icons.js';
-import { toast } from './ui.js';
+import { toast, hoja } from './ui.js';
 import { apilar } from './atras.js';
 
 const MAXIMO = 60 * 1024 * 1024;   // 60 MB por archivo (un vídeo de móvil de ~1 min). Más que eso, el servidor de sincronización no lo admite
@@ -14,32 +14,35 @@ export const comoAdjunto = (x) => (!x ? null : x instanceof Blob ? { imagen: x }
 export const tieneAdjunto = (r) => Boolean(r?.imagen || r?.archivo || r?.fotos?.length);
 /** Todas las fotos de un registro: la principal (`imagen`) y las que se han ido sumando (`fotos`). */
 export const fotosDe = (r) => [r?.imagen, ...(r?.fotos ?? [])].filter((b) => b instanceof Blob);
+/** Los adjuntos de un registro, uno a uno: [{ imagen }, { imagen }, { archivo, archivoNombre }]. */
+export const adjuntosDe = (r) => [
+  ...fotosDe(r).map((imagen) => ({ imagen })),
+  ...(r?.archivo ? [{ archivo: r.archivo, archivoNombre: r.archivoNombre }] : []),
+];
 /** ¿El adjunto es un vídeo? (por el tipo del archivo, o por la extensión si iOS no lo dio) */
 export const esVideo = (r) => Boolean(r?.archivo) && (
   String(r.archivo.type ?? '').startsWith('video/') || /\.(mov|mp4|m4v|webm)$/i.test(r.archivoNombre ?? ''));
 
-/** Quita del registro cualquier adjunto y pone el nuevo (o ninguno). */
-export function aplicar(registro, adjunto) {
-  delete registro.imagen;
-  delete registro.archivo;
-  delete registro.archivoNombre;
-  Object.assign(registro, comoAdjunto(adjunto) ?? {});
+/** Deja el registro con ESTOS adjuntos y ninguno más: null, uno, o una lista. Para sumar sin quitar, agregar(). */
+export function aplicar(registro, adjuntos) {
+  for (const k of ['imagen', 'fotos', 'archivo', 'archivoNombre']) delete registro[k];
+  agregar(registro, adjuntos);
   return registro;
 }
 
 /**
  * SUMA adjuntos a un registro sin borrar los que ya tiene (a diferencia de aplicar, que sustituye).
- * La primera foto va a `imagen`; las siguientes se añaden a `fotos`. Un archivo que no es foto solo
- * cabe si el registro no tiene nada más (un registro lleva a lo sumo un archivo).
+ * La primera foto va a `imagen`; las siguientes se añaden a `fotos`. Un registro lleva las fotos que
+ * quieras y, además, un archivo que no sea foto (un PDF, un vídeo…).
  * @returns {number} cuántos adjuntos NO se han podido añadir
  */
 export function agregar(registro, adjuntos) {
   let rechazados = 0;
   for (const a of [].concat(adjuntos ?? []).map(comoAdjunto).filter(Boolean)) {
     if (a.imagen) {
-      if (!registro.imagen && !registro.archivo) registro.imagen = a.imagen;
+      if (!registro.imagen) registro.imagen = a.imagen;
       else (registro.fotos ??= []).push(a.imagen);
-    } else if (a.archivo && !registro.imagen && !registro.archivo) {
+    } else if (a.archivo && !registro.archivo) {
       registro.archivo = a.archivo;
       registro.archivoNombre = a.archivoNombre;
     } else rechazados++;
@@ -47,11 +50,7 @@ export function agregar(registro, adjuntos) {
   return rechazados;
 }
 
-/** Quita TODOS los adjuntos de un registro (foto principal, fotos añadidas y archivo). */
-export function quitarTodos(registro) {
-  delete registro.fotos;
-  return aplicar(registro, null);
-}
+export const AVISO_UN_ARCHIVO = 'Solo cabe un archivo; las fotos pueden ser varias';
 
 /** File → adjunto. Las fotos se reducen; lo demás se guarda tal cual (hasta 15 MB). */
 export async function leerAdjunto(f) {
@@ -112,22 +111,8 @@ export function nodoAdjunto(r) {
   return s;
 }
 
-/** Todos los botones de un registro: el adjunto principal y una miniatura por cada foto añadida. */
-export function botonesAdjuntos(r, clase = 'adjunto-mini') {
-  const salida = [];
-  const principal = botonAdjunto(r, clase);
-  if (principal) salida.push(principal);
-  for (const f of r?.fotos ?? []) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = clase;
-    b.setAttribute('aria-label', 'Ver foto');
-    b.append(imagenDe(f, 'Foto adjunta'));
-    b.addEventListener('click', (e) => { e.stopPropagation(); verImagen(f); });
-    salida.push(b);
-  }
-  return salida;
-}
+/** Todos los botones de un registro: una miniatura por foto y, si lo hay, el archivo. */
+export const botonesAdjuntos = (r, clase = 'adjunto-mini') => adjuntosDe(r).map((a) => botonAdjunto(a, clase));
 
 /** Botón pequeño para las listas: toca la foto para verla grande o el archivo para abrirlo. */
 export function botonAdjunto(r, clase = 'adjunto-mini') {
@@ -155,6 +140,7 @@ export function controlAdjunto({ boton, area, alCambiar }) {
   let actual = null;
   const input = document.createElement('input');
   input.type = 'file';                                   // sin accept: iOS ofrece fototeca, cámara y Archivos
+  input.multiple = true;                                 // varias fotos de una vez: alCambiar se llama con cada una
   input.hidden = true;
   boton.after(input);
 
@@ -165,52 +151,83 @@ export function controlAdjunto({ boton, area, alCambiar }) {
   }
 
   boton.addEventListener('click', () => input.click());
-  input.addEventListener('change', () => { const f = input.files[0]; input.value = ''; recibir(f); });
+  input.addEventListener('change', async () => { const fs = [...input.files]; input.value = ''; for (const f of fs) await recibir(f); });
   if (area) {
     area.addEventListener('paste', (e) => {
-      const f = [...(e.clipboardData?.files ?? [])][0];
-      if (!f) return;                                      // texto normal: se pega como siempre
+      const fs = [...(e.clipboardData?.files ?? [])];
+      if (!fs.length) return;                                      // texto normal: se pega como siempre
       e.preventDefault();
-      recibir(f);
+      (async () => { for (const f of fs) await recibir(f); })();
     });
     area.addEventListener('drop', (e) => {
-      const f = [...(e.dataTransfer?.files ?? [])][0];
-      if (!f) return;
+      const fs = [...(e.dataTransfer?.files ?? [])];
+      if (!fs.length) return;
       e.preventDefault();
-      recibir(f);
+      (async () => { for (const f of fs) await recibir(f); })();
     });
   }
   return { valor: () => actual, poner, limpiar: () => poner(null), input };
 }
 
 /**
- * Fila para formularios: botón «Adjuntar foto o archivo» + vista del adjunto con «Quitar».
- * `inicial` es el registro que se edita (o null). valor(): undefined = sin cambios, null = quitarlo, o el adjunto nuevo.
+ * Fila para formularios: botón «Foto, vídeo o archivo» + los adjuntos, cada uno con su «Quitar».
+ * `inicial` es el registro que se edita (o null). valor(): undefined = sin cambios; si no, la lista de adjuntos que queda.
  */
 export function filaAdjunto({ inicial = null, area = null, alCambiar = null } = {}) {
-  let cambio;                                              // undefined | null | adjunto
+  let lista = adjuntosDe(inicial);
+  let tocado = false;
   const el = document.createElement('div');
   el.className = 'adjunto-fila';
   const boton = document.createElement('button');
   boton.type = 'button';
   boton.className = 'adjunto-boton';
   boton.innerHTML = `${iconos.clip}<span>Foto, vídeo o archivo</span>`;
-  const vista = document.createElement('span');
+  const vista = document.createElement('div');
   vista.className = 'adjunto-vista';
   el.append(boton, vista);
 
-  function pintar() {
-    const ver = cambio === undefined ? (tieneAdjunto(inicial) ? inicial : null) : cambio;
-    vista.replaceChildren();
-    if (!ver) return;
-    const quitar = document.createElement('button');
-    quitar.type = 'button';
-    quitar.className = 'barra-cancelar';
-    quitar.textContent = 'Quitar';
-    quitar.addEventListener('click', () => { cambio = null; pintar(); alCambiar?.(); });
-    vista.append(nodoAdjunto(ver), quitar);
-  }
-  controlAdjunto({ boton, area, alCambiar: (a) => { cambio = a; pintar(); alCambiar?.(); } });
+  const cambiar = (nueva) => { lista = nueva; tocado = true; pintar(); alCambiar?.(); };
+  function pintar() { vista.replaceChildren(...lista.map((a) => adjuntoConQuitar(a, () => cambiar(lista.filter((x) => x !== a))))); }
+  controlAdjunto({
+    boton, area,
+    alCambiar: (a) => {
+      if (!a) return;
+      if (a.archivo && lista.some((x) => x.archivo)) { toast(AVISO_UN_ARCHIVO); return; }
+      cambiar([...lista, a]);
+    },
+  });
   pintar();
-  return { el, valor: () => cambio };
+  return { el, valor: () => (tocado ? lista : undefined) };
+}
+
+/**
+ * Opciones de la hoja de un registro para quitar sus adjuntos: uno a uno o todos, siempre con «Deshacer».
+ * `guardar(registro)` lo guarda y repinta.
+ */
+export function opcionesQuitar(r, guardar) {
+  const lista = adjuntosDe(r);
+  if (!lista.length) return [];
+  const quitar = async (quedan) => {
+    aplicar(r, quedan);
+    await guardar(r);
+    toast('Quitado', { texto: 'Deshacer', fn: async () => { aplicar(r, lista); await guardar(r); } });
+  };
+  if (lista.length === 1) return [{ texto: lista[0].imagen ? 'Quitar la foto' : 'Quitar el archivo', peligro: true, fn: () => quitar([]) }];
+  return [{ texto: 'Quitar fotos…', fn: () => hoja('Toca la que quieras quitar', [
+    ...lista.map((a, i) => ({ texto: a.imagen ? `Foto ${i + 1}` : '', nodo: nodoAdjunto(a), fn: () => quitar(lista.filter((x) => x !== a)) })),
+    { texto: 'Quitar todas', peligro: true, fn: () => quitar([]) },
+  ]) }];
+}
+
+/** Miniatura de un adjunto a medias con su aspa para quitarlo (cajas de escribir y formularios). */
+export function adjuntoConQuitar(a, quitar) {
+  const s = document.createElement('span');
+  s.className = 'adjunto-quitable';
+  const x = document.createElement('button');
+  x.type = 'button';
+  x.setAttribute('aria-label', a.imagen ? 'Quitar esta foto' : 'Quitar este archivo');
+  x.innerHTML = iconos.cerrar;
+  x.addEventListener('click', quitar);
+  s.append(nodoAdjunto(a), x);
+  return s;
 }

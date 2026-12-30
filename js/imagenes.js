@@ -48,15 +48,18 @@ export function imagenDe(blob, alt = 'Foto') {
   return img;
 }
 
-/** La foto a pantalla completa. Se cierra tocando o con el gesto de atrás. */
-export function verImagen(blob) {
+/** Una foto (o varias: se pasan deslizando) a pantalla completa. Se cierra tocando o con el gesto de atrás. */
+export function verImagen(blobs) {
   const fondo = document.createElement('div');
   fondo.className = 'visor';
   const x = document.createElement('button');
   x.type = 'button';
   x.setAttribute('aria-label', 'Cerrar');
   x.innerHTML = iconos.cerrar;
-  fondo.append(imagenDe(blob), x);
+  const tira = document.createElement('div');
+  tira.className = 'visor-tira';
+  tira.append(...[].concat(blobs).map((b) => imagenDe(b)));
+  fondo.append(tira, x);
   const quitarAtras = apilar(() => { cerrar(); return true; });
   const cerrar = () => { quitarAtras(); fondo.remove(); };
   fondo.addEventListener('click', cerrar);

@@ -48,6 +48,16 @@ export async function crear(texto, adjunto = null, html = null) {
   return r;
 }
 
+/** Apunta algo arriba del todo de la hoja (la crea si no existe). Lo que ya había no se toca. */
+export async function anadirArriba(texto) {
+  const hoja = await leerHoja();
+  if (!hoja) return crear(texto);
+  const previo = hoja.html ?? aHtml(hoja.texto);
+  const lista = previo.match(/^<(ul|ol)[^>]*>/)?.[0];                    // si empieza por una lista, entra como su primer punto
+  const nuevo = aHtml(texto);
+  return actualizar(hoja, `${texto}\n${hoja.texto}`, lista ? lista + nuevo.replaceAll('<div>', '<li>').replaceAll('</div>', '</li>') + previo.slice(lista.length) : nuevo + previo);
+}
+
 export async function actualizar(r, texto, html = undefined) {
   r.texto = texto;
   if (html !== undefined) r.html = html;

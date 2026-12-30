@@ -4,12 +4,12 @@
 import { iconos } from '../icons.js';
 import { apilar } from '../atras.js';
 import { borrador } from '../borradores.js';
-import { aplicar, tieneAdjunto, nodoAdjunto, controlAdjunto } from '../adjuntos.js';
+import { aplicar, adjuntosDe, adjuntoConQuitar, controlAdjunto, AVISO_UN_ARCHIVO } from '../adjuntos.js';
+import { toast } from '../ui.js';
 import * as datos from './datos.js';
 
 export function abrirFormulario(raiz, { item = null, alCerrar }) {
-  let adjunto = item && tieneAdjunto(item) ? { imagen: item.imagen, archivo: item.archivo, archivoNombre: item.archivoNombre } : null;
-  if (adjunto) for (const k of Object.keys(adjunto)) if (adjunto[k] === undefined) delete adjunto[k];
+  let adjuntos = adjuntosDe(item);     // las fotos (y, si lo hay, el archivo) del elemento
   const ESPERA_GUARDADO = 500;
   let actual = item;                   // el elemento ya guardado (null mientras uno nuevo está en blanco)
   let creadoAqui = false;
@@ -54,19 +54,20 @@ export function abrirFormulario(raiz, { item = null, alCerrar }) {
   document.body.classList.add('editando-nota');
 
   function pintarPrevia() {
-    previa.replaceChildren();
-    previa.hidden = !adjunto;
-    if (!adjunto) return;
-    const quitar = document.createElement('button');
-    quitar.type = 'button';
-    quitar.className = 'barra-cancelar';
-    quitar.textContent = 'Quitar adjunto';
-    quitar.addEventListener('click', () => { adjunto = null; versionAdjunto++; pintarPrevia(); guardarAhora(); });
-    previa.append(nodoAdjunto(adjunto), quitar);
+    previa.hidden = !adjuntos.length;
+    previa.replaceChildren(...adjuntos.map((a) => adjuntoConQuitar(a, () => cambiarAdjuntos(adjuntos.filter((x) => x !== a)))));
   }
   pintarPrevia();
 
-  controlAdjunto({ boton, area, alCambiar: (a) => { adjunto = a; versionAdjunto++; pintarPrevia(); guardarAhora(); } });
+  function cambiarAdjuntos(lista) { adjuntos = lista; versionAdjunto++; pintarPrevia(); guardarAhora(); }
+  controlAdjunto({
+    boton, area,
+    alCambiar: (a) => {
+      if (!a) return;
+      if (a.archivo && adjuntos.some((x) => x.archivo)) { toast(AVISO_UN_ARCHIVO); return; }
+      cambiarAdjuntos([...adjuntos, a]);
+    },
+  });
 
   // El borrador solo vale mientras no se ha creado: luego lo guarda el guardado automático (si no, saldría repetido)
   const borr = item ? null : borrador(area, 'claude:nuevo', { activo: () => !actual });
@@ -77,10 +78,10 @@ export function abrirFormulario(raiz, { item = null, alCerrar }) {
   function guardarAhora() {
     clearTimeout(temporizador);
     const texto = area.value;
-    const adj = adjunto;
+    const adj = adjuntos;
     const clave = firma();
     if (clave === guardado) return cola;
-    if (!texto.trim() && !adj) return cola;                        // vacío: ni se crea ni se pisa lo guardado
+    if (!texto.trim() && !adj.length && !(actual && versionAdjunto)) return cola;                        // vacío: ni se crea ni se pisa lo guardado
     guardado = clave;
     estado.textContent = 'Guardando…';
     cola = cola.then(async () => {
@@ -115,7 +116,7 @@ export function abrirFormulario(raiz, { item = null, alCerrar }) {
     quitarAtras();
     document.removeEventListener('visibilitychange', alOcultar);
     window.removeEventListener('pagehide', guardarAhora);
-    const vacio = !area.value.trim() && !adjunto;
+    const vacio = !area.value.trim() && !adjuntos.length;
     form.remove();
     document.body.classList.remove('editando-nota');
     await guardarAhora();

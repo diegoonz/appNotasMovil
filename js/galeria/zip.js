@@ -1,6 +1,6 @@
 // ZIP sin compresión («stored»), escrito y leído a mano: sin librerías y sin dependencias.
 // Sirve para la Galería: las fotos y vídeos ya están comprimidos (JPEG, H.264…), así que comprimir
-// otra vez no ganaría nada. Solo admite entradas sin comprimir; un ZIP ajeno con compresión se rechaza.
+// otra vez no ganaría nada. Al leer también admite los comprimidos (los que crean el iPhone o Windows).
 
 const CRC = (() => {
   const t = new Uint32Array(256);
@@ -76,8 +76,14 @@ export async function crearZip(entradas) {
   return new Blob([...partes, ...centrales, fin], { type: 'application/zip' });
 }
 
+/** Descomprime una entrada «deflate» (Safari 16.4 o posterior). */
+async function inflar(bytes) {
+  if (typeof DecompressionStream === 'undefined') throw new Error('Este ZIP va comprimido y tu versión de iOS no sabe abrirlo');
+  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+}
+
 /**
- * Lee un ZIP sin comprimir.
+ * Lee un ZIP.
  * @returns {Promise<Map<string, Blob>>} nombre → contenido
  */
 export async function leerZip(blob) {
@@ -101,12 +107,13 @@ export async function leerZip(blob) {
     const cLen = v.getUint16(p + 32, true);
     const desde = v.getUint32(p + 42, true);
     const nombre = dec.decode(new Uint8Array(buf, p + 46, nLen));
-    if (metodo !== 0) throw new Error('ZIP comprimido: no se admite');
+    if (metodo !== 0 && metodo !== 8) throw new Error('ZIP con una compresión que no se admite');
     const datos = v.getUint32(desde, true) === 0x04034b50
       ? desde + 30 + v.getUint16(desde + 26, true) + v.getUint16(desde + 28, true)
       : -1;
     if (datos < 0) throw new Error('ZIP dañado');
-    salida.set(nombre, new Blob([new Uint8Array(buf, datos, tam)]));
+    const bytes = new Uint8Array(buf, datos, tam);
+    salida.set(nombre, metodo === 8 ? await inflar(bytes) : new Blob([bytes]));
     p += 46 + nLen + eLen + cLen;
   }
   return salida;

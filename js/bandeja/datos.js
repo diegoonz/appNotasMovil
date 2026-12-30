@@ -6,7 +6,7 @@ import { aplicar } from '../adjuntos.js';
 
 const ALMACEN = 'bandeja';
 
-export const listarTodo = async () => (await listar(ALMACEN)).sort((a, b) => b.creado - a.creado);
+export const listarTodo = async () => (await listar(ALMACEN)).filter((r) => !r.galeria).sort((a, b) => b.creado - a.creado);
 
 /** Guarda un elemento. `adjunto` es { imagen } o { archivo, archivoNombre } (ver adjuntos.js), o null. */
 export async function crear({ texto = '', url = '', adjunto = null }) {

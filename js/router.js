@@ -1,5 +1,5 @@
 // Router: construye la barra inferior y cambia de sección sin recargar la página.
-// Las secciones con `padre: 'menu'` no tienen botón: se abren desde el menú de arriba a la derecha (js/menu.js)
+// Las secciones con `padre: 'menu'` no tienen botón: se abren desde el último botón de la barra («Más», js/menu.js)
 // y su «Atrás» vuelve a la sección de la barra desde la que se entró.
 // Cada sección se crea la primera vez que se visita y luego solo se muestra/oculta,
 // así conserva su scroll y lo que hayas escrito a medias.
@@ -31,7 +31,7 @@ export function iniciarRouter(secciones, porDefecto) {
     b.dataset.id = s.id;
     b.innerHTML = `${iconos[s.icono]}<span>${s.titulo}</span>`;
     b.addEventListener('click', () => ir(s.id));
-    nav.appendChild(b);
+    nav.insertBefore(b, document.getElementById('menu-mas'));   // «Más» siempre el último
     botones.set(s.id, b);
   }
 
@@ -62,6 +62,7 @@ export function iniciarRouter(secciones, porDefecto) {
       montadas.get(actual).el.classList.remove('activo');
       montadas.get(actual).api.alOcultar?.();
     }
+    nav.classList.toggle('en-mas', Boolean(s.padre));     // «Más» queda marcado en las secciones que cuelgan de él
     for (const boton of botones.values()) { boton.classList.remove('activo'); boton.removeAttribute('aria-current'); }
     const { el, api } = montadas.get(s.id);
     el.classList.add('activo');
@@ -81,7 +82,7 @@ export function iniciarRouter(secciones, porDefecto) {
   // Qué almacén enseña cada sección (las demás no se repintan solas: tienen formularios o contraseñas abiertas)
   const ALMACEN = { agenda: 'agenda', compras: 'compras', notas: 'notas', claude: 'ia', recordatorios: 'recordatorios', perris: 'perris', pegar: 'bandeja' };
   refrescarActual = (almacenes) => {
-    if (actual && almacenes.includes(ALMACEN[actual])) montadas.get(actual).api.alMostrar?.();
+    if (actual && (actual === 'inicio' || almacenes.includes(ALMACEN[actual]))) montadas.get(actual).api.alMostrar?.();
   };
   const volverDesdeMenu = () => ir(anterior ?? porDefecto);
   alVolver = () => {

@@ -9,8 +9,8 @@
 
 .claude-chips { flex: none; display: flex; gap: 8px; overflow-x: auto; padding: 10px calc(16px + var(--sa-right)) 2px calc(16px + var(--sa-left)); scrollbar-width: none; }
 .claude-chips[hidden] { display: none; }
-.claude-chips button { flex: none; min-height: 34px; padding: 0 12px; border-radius: 17px; background: var(--acento-suave); font-size: 14px; font-weight: 600; color: var(--burbuja-mia); }
-.claude-chips button.activo { background: var(--acento); color: #fff; }
+.claude-chips button { flex: none; min-height: 34px; padding: 0 12px; border-radius: 17px; background: var(--acento-suave); font-size: 14px; font-weight: 600; color: var(--acento-2); }
+.claude-chips button.activo { background: var(--acento); color: var(--sobre-acento); }
 
 .claude-tarjeta {
   margin-bottom: 10px; overflow: hidden; cursor: pointer;
@@ -21,8 +21,8 @@
 .claude-media img { display: block; width: 100%; max-height: 240px; object-fit: cover; pointer-events: none; }
 .claude-media.youtube { position: relative; aspect-ratio: 16 / 9; }
 .claude-media.youtube img { position: absolute; inset: 0; height: 100%; max-height: none; }
-.claude-media.youtube::after { content: '▶'; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 56px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--nav-fondo); color: #fff; }
-.claude-dominio { margin: 12px 12px 0; padding: 10px 12px; border-radius: 12px; background: var(--acento-suave); font-weight: 700; color: var(--burbuja-mia); overflow-wrap: anywhere; }
+.claude-media.youtube::after { content: '▶'; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 56px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--nav-fondo); color: var(--nav-texto); }
+.claude-dominio { margin: 12px 12px 0; padding: 10px 12px; border-radius: 12px; background: var(--acento-suave); font-weight: 700; color: var(--acento-2); overflow-wrap: anywhere; }
 .claude-texto { margin: 10px 14px 0; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 .claude-meta { padding: 6px 14px 10px; font-size: 12px; color: var(--texto-2); }
 
@@ -33,15 +33,15 @@
 .claude-pie button { display: flex; align-items: center; gap: 8px; min-height: var(--tactil); color: var(--acento); font-weight: 600; }
 .claude-pie svg { width: 22px; height: 22px; }
 
-
-.visor { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(34, 28, 53, 0.95); }
-.visor img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.visor button { position: absolute; top: calc(10px + var(--sa-top)); right: 10px; width: var(--tactil); height: var(--tactil); display: grid; place-items: center; border-radius: 50%; background: var(--nav-fondo); color: #fff; }
+.visor { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: var(--velo-fuerte); }
+.visor-tira { display: flex; width: 100%; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x; }
+.visor-tira img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: contain; scroll-snap-align: center; touch-action: pan-x; }
+.visor button { position: absolute; top: calc(10px + var(--sa-top)); right: 10px; width: var(--tactil); height: var(--tactil); display: grid; place-items: center; border-radius: 50%; background: var(--nav-fondo); color: var(--nav-texto); }
 .visor button svg { width: 24px; height: 24px; }
 
-.pegar-aviso { position: fixed; z-index: 30; left: 16px; right: 16px; bottom: calc(var(--alto-nav) + var(--sa-bottom) + 100px); display: flex; gap: 8px; padding: 10px; border-radius: var(--radio); background: var(--panel); box-shadow: 0 8px 30px rgba(34, 28, 53, 0.25); }
+.pegar-aviso { position: fixed; z-index: 30; left: 16px; right: 16px; bottom: calc(var(--alto-nav) + var(--sa-bottom) + 100px); display: flex; gap: 8px; padding: 10px; border-radius: var(--radio); background: var(--panel); box-shadow: var(--sombra-alta); }
 .pegar-aviso button { min-height: var(--tactil); padding: 0 14px; border-radius: 14px; background: var(--fondo); }
-.pegar-aviso button:first-child { flex: 1; background: var(--acento); color: #fff; font-weight: 700; }
+.pegar-aviso button:first-child { flex: 1; background: var(--acento); color: var(--sobre-acento); font-weight: 700; }
 
 /* Fotos en Compras y en Notas */
 .compra-mini { flex: none; margin-right: 6px; }
@@ -70,5 +70,20 @@
 .adjunto-fila { display: flex; align-items: center; gap: 10px; min-height: var(--tactil); flex-wrap: wrap; }
 .adjunto-boton { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tactil); padding: 0 14px; border-radius: 14px; background: var(--fondo); color: var(--acento); font-weight: 600; }
 .adjunto-boton svg { width: 20px; height: 20px; }
-.adjunto-vista { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.adjunto-vista { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .adjunto-vista img { width: 44px; height: 44px; object-fit: cover; border-radius: 10px; }
+
+/* Adjuntos a medias: miniatura con su aspa (cajas de escribir y formularios) */
+.adjunto-quitable { position: relative; flex: none; display: inline-flex; padding: 6px 8px 0 0; }
+.adjunto-quitable img { display: block; width: 56px; height: 56px; object-fit: cover; border-radius: 12px; }
+.adjunto-quitable > button { position: absolute; top: 0; right: 0; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--nav-fondo); color: var(--nav-texto); border: 2px solid var(--fondo); }
+.adjunto-quitable > button svg { width: 12px; height: 12px; stroke-width: 3; }
+.claude-previa { flex-wrap: wrap; }
+.claude-media.varias { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.claude-media.varias img { height: 140px; }
+.nota-adjunto { display: flex; gap: 8px; overflow-x: auto; }
+.nota-foto { margin: 4px 0; }
+.compra-fotos { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 0 8px 2px; }
+.compra-fotos .compra-mini { margin: 0; }
+.compra-mini { position: relative; }
+.mini-cuenta { position: absolute; right: -4px; top: -6px; min-width: 20px; padding: 1px 5px; border-radius: 999px; background: var(--acento); color: var(--sobre-acento); font-size: 12px; font-weight: 700; text-align: center; }

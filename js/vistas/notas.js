@@ -1,11 +1,13 @@
 // Sección NOTAS: cosas que apuntas sin fecha (antes el Bloc de notas).
 import { cabecera, estadoVacio, toast, hoja, deslizarParaRecargar } from '../ui.js';
 import { sincronizarYa } from '../sync.js';
+import { irA } from '../router.js';
+import { entregar, archivoMd } from './obsidian.js';
 import { iconos } from '../icons.js';
 import * as datos from '../notas/datos.js';
 import { abrirEditor, copiar } from '../notas/editor.js';
 import { imagenDe } from '../imagenes.js';
-import { nodoAdjunto } from '../adjuntos.js';
+import { nodoAdjunto, fotosDe } from '../adjuntos.js';
 
 /** Toque corto = `toque`; mantener pulsado = `largo`. Un movimiento (scroll) cancela la pulsación. */
 function pulsacion(boton, { toque, largo }) {
@@ -21,6 +23,10 @@ function pulsacion(boton, { toque, largo }) {
   boton.addEventListener('contextmenu', (e) => e.preventDefault());
   boton.addEventListener('click', () => { if (disparada) { disparada = false; return; } toque(); });
 }
+
+let pedida = null;
+/** Abre Notas con esa nota abierta (desde Inicio). */
+export const pedirNota = (id) => { pedida = id; irA('notas'); };
 
 export default {
   id: 'notas',
@@ -63,6 +69,9 @@ export default {
       if (mia !== ficha) return;
       notas = lista;
       pintar();
+      const n = pedida !== null && notas.find((x) => x.id === pedida);
+      pedida = null;
+      if (n && !el.querySelector('.nota-editor')) abrir(n);
     }
 
     const abrir = (nota) => abrirEditor(el, { nota, alCerrar: recargar, alCambiar: recargar });
@@ -71,6 +80,7 @@ export default {
       hoja(datos.titulo(n.texto), [
         { texto: n.fijada ? 'Desfijar' : 'Fijar', fn: async () => { await datos.fijar(n); recargar(); } },
         { texto: 'Copiar texto', fn: () => copiar(n.texto) },
+        { texto: 'Enviar a Obsidian (.md)', fn: () => entregar([archivoMd(n)]) },
         { texto: 'Borrar', peligro: true, fn: () => borrar(n) },
       ]);
     }
@@ -102,6 +112,8 @@ export default {
         const mini = document.createElement('span');
         mini.className = n.imagen ? 'compra-mini' : 'compra-mini archivo';
         mini.append(n.imagen ? imagenDe(n.imagen) : nodoAdjunto(n));
+        const cuantas = fotosDe(n).length;
+        if (cuantas > 1) { const c = document.createElement('small'); c.className = 'mini-cuenta'; c.textContent = cuantas; mini.append(c); }
         b.append(mini);
       }
       b.append(f);

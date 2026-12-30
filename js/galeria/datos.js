@@ -4,7 +4,8 @@
 //
 // El ZIP lleva un `galeria.json` que dice a qué registro pertenece cada archivo (almacén + uid + campo),
 // así que al importarlo vuelve a su sitio aunque el registro venga de la copia de seguridad.
-import { listar, guardar } from '../db.js';
+import { listar, guardar, borrar } from '../db.js';
+import { aplicar } from '../adjuntos.js';
 import { crearZip, leerZip } from './zip.js';
 
 // Secciones que pueden llevar adjuntos (y cómo se llaman en la galería)
@@ -13,6 +14,7 @@ export const ORIGENES = {
   compras: 'Compras',
   notas: 'Notas',
   ia: 'Claude',
+  perris: 'Perris',
   bandeja: 'Pegar y guardar',
   recordatorios: 'Recordatorios',
 };
@@ -30,21 +32,37 @@ const extension = (tipo, nombre = '') => {
 /** Clave estable de un archivo: sobrevive a copias y a la sincronización (el uid es el mismo en todos). */
 export const claveDe = (m) => `${m.almacen}:${m.uid}:${m.campo}`;
 
+/**
+ * Guarda fotos, vídeos o archivos sueltos añadidos desde la Galería: un registro por archivo, así ninguno
+ * puede pisar a otro. Viven en `bandeja` con `galeria: true` (Pegar y guardar no los enseña).
+ */
+export async function anadir(adjunto) {
+  return guardar('bandeja', aplicar({ texto: '', url: '', creado: Date.now(), copiadoEn: null, galeria: true }, adjunto));
+}
+/** Quita un archivo añadido desde la Galería. Devuelve cómo deshacerlo. */
+export async function quitarSuelto(uid) {
+  const r = (await listar('bandeja')).find((x) => x.uid === uid && x.galeria);
+  if (!r) return null;
+  await borrar('bandeja', r.id);
+  return () => guardar('bandeja', r);
+}
+
 /** Todos los archivos de la app, del más nuevo al más antiguo. */
 export async function listarMedios() {
   const salida = [];
   for (const almacen of Object.keys(ORIGENES)) {
     for (const r of await listar(almacen)) {
+      const origen = r.galeria ? 'Galería' : ORIGENES[almacen];
       if (!r.uid) continue;                       // sin uid no se puede volver a enlazar: no entra en el ZIP
       const fecha = r.creado ?? r.mod ?? 0;
       if (r.imagen instanceof Blob) {
-        salida.push({ almacen, uid: r.uid, campo: 'imagen', blob: r.imagen, tipo: r.imagen.type || 'image/jpeg', nombre: '', fecha, origen: ORIGENES[almacen], texto: r.texto ?? '' });
+        salida.push({ almacen, uid: r.uid, campo: 'imagen', blob: r.imagen, tipo: r.imagen.type || 'image/jpeg', nombre: '', fecha, origen, texto: r.texto ?? r.concepto ?? '' });
       }
       for (const [i, f] of (r.fotos ?? []).entries()) {
-        if (f instanceof Blob) salida.push({ almacen, uid: r.uid, campo: `fotos-${i}`, blob: f, tipo: f.type || 'image/jpeg', nombre: '', fecha, origen: ORIGENES[almacen], texto: r.texto ?? '' });
+        if (f instanceof Blob) salida.push({ almacen, uid: r.uid, campo: `fotos-${i}`, blob: f, tipo: f.type || 'image/jpeg', nombre: '', fecha, origen, texto: r.texto ?? r.concepto ?? '' });
       }
       if (r.archivo instanceof Blob) {
-        salida.push({ almacen, uid: r.uid, campo: 'archivo', blob: r.archivo, tipo: r.archivo.type || 'application/octet-stream', nombre: r.archivoNombre || 'archivo', fecha, origen: ORIGENES[almacen], texto: r.texto ?? '' });
+        salida.push({ almacen, uid: r.uid, campo: 'archivo', blob: r.archivo, tipo: r.archivo.type || 'application/octet-stream', nombre: r.archivoNombre || 'archivo', fecha, origen, texto: r.texto ?? r.concepto ?? '' });
       }
     }
   }

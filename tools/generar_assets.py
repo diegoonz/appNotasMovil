@@ -114,52 +114,9 @@ def damero(n=4, lado=7, color=MORADO):
     return "".join(cuadros)
 
 
-def fondo_doodle(ruta):
-    """Baldosa SVG de 360x360 que se repite. Opacidad baja para que sea sutil."""
-    espiral = remolino()
-    elementos = [
-        # (x, y, giro, escala, tipo)
-        (28, 30, -8, 1.0, "llama"),
-        (205, 62, 10, 0.75, "llama"),
-        (110, 215, 6, 0.9, "llama"),
-        (292, 250, -12, 0.7, "llama"),
-        (150, 70, 0, 1.0, "remolino"),
-        (300, 150, 0, 0.8, "remolino"),
-        (45, 290, 0, 0.9, "remolino"),
-        (235, 330, 0, 0.6, "remolino"),
-        (70, 140, 0, 1.0, "damero"),
-        (250, 185, 0, 0.9, "damero"),
-        (190, 15, 0, 0.7, "damero"),
-        (335, 40, 0, 0.8, "puntos"),
-        (15, 215, 0, 0.8, "puntos"),
-        (180, 160, 0, 0.8, "puntos"),
-    ]
-    partes = []
-    for x, y, giro, esc, tipo in elementos:
-        t = f'translate({x} {y}) rotate({giro}) scale({esc})'
-        if tipo == "llama":
-            cuerpo = rects_llama(3, MORADO_CLARO) + rects_llama(3, MAGENTA, NUCLEO)
-        elif tipo == "remolino":
-            cuerpo = f'<path d="{espiral}" fill="none" stroke="{MORADO}" stroke-width="2.2" stroke-linecap="round"/>'
-        elif tipo == "damero":
-            cuerpo = damero()
-        else:  # puntos en cruz, como confeti pixelado
-            cuerpo = "".join(f'<rect x="{a}" y="{b}" width="3" height="3" fill="{MORADO_CLARO}"/>'
-                             for a, b in [(0, 6), (6, 0), (6, 6), (6, 12), (12, 6)])
-        partes.append(f'<g transform="{t}">{cuerpo}</g>')
-    svg = (
-        '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="360" viewBox="0 0 360 360">'
-        '<g opacity="0.085">' + "".join(partes) + "</g></svg>"
-    )
-    ruta.parent.mkdir(parents=True, exist_ok=True)
-    ruta.write_text(svg, encoding="utf-8")
-    print("fondo", ruta.relative_to(RAIZ))
-
-
 if __name__ == "__main__":
     carpeta = RAIZ / "icons"
     icono(180, 20, carpeta / "apple-touch-icon.png")
     icono(192, 20, carpeta / "icon-192.png")
     icono(512, 20, carpeta / "icon-512.png")
     icono(512, 15, carpeta / "icon-maskable-512.png")  # símbolo más pequeño: zona segura
-    fondo_doodle(RAIZ / "assets" / "doodle.svg")

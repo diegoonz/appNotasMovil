@@ -20,8 +20,8 @@
   -webkit-touch-callout: none;          /* la pulsación larga abre nuestra hoja, no el menú de iOS */
   user-select: none; -webkit-user-select: none;
 }
-.compra-fila.hecha .compra-texto { color: var(--texto-2); text-decoration: line-through; }
-.compra-fila.hecha { opacity: 0.7; }
+.compra-fila.hecha .compra-texto { color: var(--hecho-texto); text-decoration: line-through; }
+.compra-fila.hecha { background: var(--hecho-fondo); }
 .compra-todo { margin: 28px 0 22px; text-align: center; color: var(--texto-2); font-size: 15px; }
 
 .compra-hechos { margin-top: 14px; }
@@ -40,29 +40,33 @@
 .compra-fila { gap: 8px; }
 .compra-bloque { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
 .compra-bloque .compra-texto { max-width: 100%; text-align: left; overflow-wrap: anywhere; }
-.compra-dia { padding: 2px 9px; border-radius: 999px; background: #F3EEFF; color: #6D28D9; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.compra-dia { padding: 2px 9px; border-radius: 999px; background: var(--acento-suave); color: var(--acento-2); font-size: 12px; font-weight: 600; white-space: nowrap; }
 .compra-acciones { flex: none; display: flex; align-items: center; gap: 6px; }
-.compra-editar-dia { position: relative; overflow: hidden; display: inline-flex; align-items: center; min-height: 34px; padding: 0 11px; border-radius: 12px; background: #7C3AED; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
-.compra-papelera { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 12px; background: #EF4444; color: #fff; }
+.compra-editar-dia { position: relative; overflow: hidden; display: inline-flex; align-items: center; min-height: 34px; padding: 0 11px; border-radius: 12px; background: var(--acento); color: var(--sobre-acento); font-size: 13px; font-weight: 700; cursor: pointer; }
+.compra-papelera { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 12px; background: var(--peligro); color: var(--sobre-peligro); }
 .compra-papelera svg { width: 18px; height: 18px; }
-.compra-editar-dia[aria-expanded="true"] { background: #5B21B6; }
-.compra-fila { position: relative; flex-wrap: wrap; }
+.compra-editar-dia[aria-expanded="true"] { background: var(--acento-2); }
+.compra-fila { position: relative; flex-wrap: wrap; padding: 2px 8px 2px 0; }
 
 /* Panel de «Editar día»: tres desplegables (día, mes, año) que empiezan en «—» */
 .compra-dia-panel {
   flex: 1 0 calc(100% - 16px);
   display: flex; flex-direction: column; gap: 8px;
-  margin: 0 8px 8px;
+  margin: 0 0 6px 8px;
   padding: 10px;
   border-radius: 12px;
-  background: #F3EEFF;
+  background: var(--acento-suave);
 }
 .compra-selects { display: grid; grid-template-columns: 0.8fr 1.4fr 1fr; gap: 6px; }
 .compra-select {
   min-width: 0; min-height: 40px;
   padding: 0 8px;
-  border: 1px solid #DDD3FB; border-radius: 10px;
-  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237C3AED' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") right 6px center / 16px no-repeat;
+  border: 1px solid var(--linea); border-radius: 10px;
+  background-color: var(--panel);          /* la flecha se dibuja con el color del tema */
+  background-image: linear-gradient(45deg, transparent 50%, var(--acento) 50%), linear-gradient(-45deg, transparent 50%, var(--acento) 50%);
+  background-position: right 13px center, right 7px center;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
   padding-right: 24px;
   color: var(--texto);
   font: inherit; font-size: 16px;        /* 16px o más: si no, iOS hace zoom */
@@ -70,5 +74,5 @@
 }
 .compra-dia-botones { display: flex; justify-content: flex-end; gap: 8px; }
 .compra-dia-quitar, .compra-dia-listo { min-height: 36px; padding: 0 14px; border-radius: 10px; font-size: 14px; font-weight: 700; }
-.compra-dia-quitar { color: var(--peligro); background: #fff; }
-.compra-dia-listo { color: #fff; background: #7C3AED; }
+.compra-dia-quitar { color: var(--peligro); background: var(--panel); }
+.compra-dia-listo { color: var(--sobre-acento); background: var(--acento); }

@@ -6,7 +6,7 @@
 import { iconos } from '../icons.js';
 import { hoja, toast } from '../ui.js';
 import { apilar } from '../atras.js';
-import { aplicar, tieneAdjunto, botonAdjunto, controlAdjunto } from '../adjuntos.js';
+import { agregar, opcionesQuitar, tieneAdjunto, botonesAdjuntos, controlAdjunto, AVISO_UN_ARCHIVO } from '../adjuntos.js';
 import * as datosNotas from './datos.js';
 import { prepararArea, textoDeLineas, textoConMarcas, deLineas, sinFormato } from './formato.js';
 
@@ -133,9 +133,9 @@ export function abrirEditor(raiz, { nota = null, alCerrar, alCambiar, fuente = d
   const zonaAdjunto = document.createElement('div');
   zonaAdjunto.className = 'nota-adjunto';
   function pintarAdjunto() {
-    const b = actual && botonAdjunto(actual, 'nota-foto');
-    zonaAdjunto.replaceChildren(...(b ? [b] : []));
-    zonaAdjunto.hidden = !b;
+    const botones = actual ? botonesAdjuntos(actual, 'nota-foto') : [];
+    zonaAdjunto.replaceChildren(...botones);
+    zonaAdjunto.hidden = !botones.length;
   }
   editor.append(cab, panel, estado, zonaAdjunto, area);
   raiz.append(editor);
@@ -190,7 +190,7 @@ export function abrirEditor(raiz, { nota = null, alCerrar, alCambiar, fuente = d
       if (!adj) return;
       cola = cola.then(async () => {
         if (borrada) return;
-        if (actual) { aplicar(actual, adj); actual.editada = Date.now(); await datos.guardarNota(actual); }   // el texto lo guarda guardarAhora
+        if (actual) { if (agregar(actual, adj)) toast(AVISO_UN_ARCHIVO); actual.editada = Date.now(); await datos.guardarNota(actual); }   // el texto lo guarda guardarAhora
         else { const l = leer(); actual = await datos.crear(l.texto, adj, l.html); guardado = firma(); }
         pintarAdjunto();
         mostrar('Guardado');
@@ -285,7 +285,7 @@ export function abrirEditor(raiz, { nota = null, alCerrar, alCambiar, fuente = d
       opciones.push({ texto: 'Quitar negrita y demás formato', fn: () => { fmt.poner(deLineas(sinFormato(fmt.lineas()))); alEscribir(); } });
     }
     if (actual && tieneAdjunto(actual)) {
-      opciones.push({ texto: 'Quitar adjunto', fn: async () => { await cola; aplicar(actual, null); await datos.guardarNota(actual); pintarAdjunto(); } });
+      opciones.push(...opcionesQuitar(actual, async (r) => { await cola; await datos.guardarNota(r); pintarAdjunto(); }));
     }
     opciones.push({ texto: t.borrar, peligro: true, fn: borrarNota });
     hoja(datos.titulo(leerTexto()) || t.nueva, opciones);

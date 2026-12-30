@@ -1,6 +1,26 @@
-﻿# Estado y pasos · appNotasMovil
+# Estado y pasos · appNotasMovil
 
-## Estado (19-12-2026, CACHE_VERSION 43, subido a `origin/main`; servidor de sincronización desplegado en el VPS)
+## Estado (30-12-2026, CACHE_VERSION 48)
+- Diseño de la bóveda: tres temas (Lila de día, Noche Umbra de noche, Blanco y amarillo), letras propias, títulos sobre
+  etiqueta, casillas redondas, Umbra. Se elige en Más → Estilo.
+- Barra: Inicio, Agenda, Notas, Compras, Claude y Más. La Agenda se abre en «Hoy». Perris y Galería están en Más.
+- Agenda: ya no se pierde la «H»; «14», «14h», «14 ->»; los pasos (1, 2, I, ii) van tras la última hora, también si se
+  escriben después; «Para hacer» solo tiene lo que no lleva hora ni número. Lo último editado, arriba.
+- Varias fotos por registro en todas las secciones y «Añadir fotos o vídeos» en Galería (campo opcional `fotos`; sin migración).
+- Sin fecha: las hojas repetidas se unen (las otras quedan guardadas con `fusionada`).
+- Notas: deslizar para recargar. Obsidian: llevar y traer Markdown. JSON: gana el más reciente.
+- Contraseñas: fuera del menú salvo que queden guardadas. No se ha borrado ninguna.
+- Probado en Chromium a 390 px (`tests/`), actualizando desde la v43 con datos, y con el servidor de sincronización en local.
+
+### Probar en el iPhone (v48)
+- [ ] Abrir dos veces: aparece Inicio con Umbra y siguen todos los datos.
+- [ ] Modo oscuro del iPhone: cambia a Noche Umbra y la hora de arriba se lee.
+- [ ] Tres fotos seguidas en una tarea, en una nota y en Galería.
+- [ ] Notas: tirar de la lista hacia abajo.
+- [ ] Más → Obsidian: guardar el ZIP en Archivos, abrirlo, y traer un .md de la bóveda.
+- [ ] Sincronizar iPhone y portátil (los dos en v48) y ver las fotos en ambos.
+
+## Estado anterior (19-12-2026, CACHE_VERSION 43, subido a `origin/main`; servidor de sincronización desplegado en el VPS)
 - CACHE_VERSION 43: Compras «Editar día» con tres desplegables que empiezan vacíos (ya no se pone hoy solo);
   Notas con formato como el iPhone (Aa: título, encabezado, subencabezado, cuerpo, N/K/S/T, listas y tareas) y
   arreglado lo de que todo se quedaba en negrita; Agenda con «+» y, debajo, «Sin fecha» (hoja tipo nota);

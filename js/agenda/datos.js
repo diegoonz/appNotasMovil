@@ -1,5 +1,6 @@
 // Acceso a los datos de la Agenda. Cada apunte es un registro con su propio tick. Tipos (ver analizar.js):
-//   { id, fecha, tipo:'hora',   texto, hora:'HH:MM' o 'HH:MM – HH:MM', hecho, orden }
+//   { id, fecha, tipo:'hora',   texto, hora:'HH:MM' o 'HH:MM – HH:MM', paso?:'1)', hecho, orden }
+//       (`paso` marca los apuntes «1)», «II)»… que van pegados a la última hora; su `hora` es la heredada)
 //   { id, fecha, tipo:'suelta', texto, hecho, orden }
 //   { id, fecha, tipo:'lista',  texto:'Lista de tareas', items:[{ texto, hecho, sub:[] }], hecho, orden }
 //   (los apuntes antiguos no tienen `tipo`: ver tipoDe() en analizar.js)
@@ -36,7 +37,7 @@ export async function anadir(fecha, texto, hora = null, adjunto = null) {
   }
   for (const [i, p] of partes.entries()) {
     const r = { fecha, tipo: p.tipo, texto: p.texto, orden: nuevoOrden() };
-    if (p.tipo === 'hora') r.hora = p.hora;
+    if (p.tipo === 'hora') { r.hora = p.hora; if (p.paso) r.paso = p.paso; }
     if (p.tipo === 'lista') { r.items = p.items; r.hecho = false; }
     else r.hecho = false;
     if (i === 0) aplicar(r, adjunto);

@@ -226,6 +226,7 @@
 /* Con hora: rojo, arriba del todo */
 .ag-hora { --c: #E11D48; background: #FFF1F3; border-color: #FECDD3; }
 .ag-hora .chip-hora { background: #E11D48; color: #fff; font-weight: 700; white-space: nowrap; }
+.ag-hora.ag-paso { margin-left: 18px; }   /* los pasos 1), 2)… quedan sangrados bajo su hora */
 
 /* Sueltas: un solo recuadro ámbar con todas */
 .ag-caja-sueltas { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 18px; background: #FFFBEB; border: 1.5px solid #FDE68A; }

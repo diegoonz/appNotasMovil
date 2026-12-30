@@ -96,9 +96,10 @@ export async function pintarDia(el, { fecha, ir, volver }) {
     cuerpo.className = 'fila-cuerpo';
     const t = document.createElement('span');
     t.className = 'texto';
-    t.textContent = it.texto;                    // textContent: nunca se interpreta como HTML
+    t.textContent = it.paso ? `${it.paso} ${it.texto}` : it.texto;   // textContent: nunca se interpreta como HTML
     cuerpo.append(t);
-    if (it.hora) {
+    b.classList.toggle('ag-paso', Boolean(it.paso));
+    if (it.hora && !it.paso) {                   // los pasos van bajo su hora: no la repiten
       const chip = document.createElement('span');
       chip.className = 'chip-hora';
       chip.textContent = it.hora;

@@ -206,6 +206,18 @@ with sync_playwright() as p:
     g.reload(); g.wait_for_timeout(500)
     ok('el estilo elegido se recuerda', g.evaluate("() => document.documentElement.dataset.tema + document.documentElement.dataset.letra") == 'amarillolibro')
 
+    # ---------- Tema automático: noche de 22:00 a 7:00, sin mirar el modo del iPhone ----------
+    for modo in ['light', 'dark']:
+        c = b.new_context(service_workers='block', color_scheme=modo); r = c.new_page()
+        r.clock.install(time='2026-12-31T21:59:00'); r.goto(U)
+        tema = lambda: r.evaluate('() => document.documentElement.dataset.tema')
+        vistos = [tema()]
+        r.clock.run_for(90000); vistos.append(tema())                             # 22:00 con la app abierta
+        for h in ['2027-01-01T06:59:00', '2027-01-01T07:00:00', '2027-01-01T15:00:00']:   # al volver a la app
+            r.clock.set_system_time(h); r.evaluate("() => document.dispatchEvent(new Event('visibilitychange'))"); vistos.append(tema())
+        ok(f'tema por hora (iPhone en modo {modo})', vistos == ['lila', 'noche', 'noche', 'lila', 'lila'], vistos)
+        c.close()
+
     # ---------- Todo lo que usa la app está en la lista sin conexión ----------
     faltan = g.evaluate("""async () => {
       const sw = await (await fetch('/sw.js')).text(); const lista = [...sw.match(/ARCHIVOS = \\[([\\s\\S]*?)\\];/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);

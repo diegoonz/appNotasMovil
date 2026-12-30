@@ -4,7 +4,7 @@ import { umbra } from '../umbra.js';
 
 const GRUPOS = [
   ['tema', 'Tema', [
-    ['auto', 'Automático', 'Lila de día y Noche Umbra de noche, como tengas el iPhone'],
+    ['auto', 'Automático', 'Noche Umbra de 22:00 a 7:00 y Lila el resto del día'],
     ['lila', 'Lila de tu app', 'Claro'],
     ['noche', 'Noche Umbra', 'Oscuro, texto crema'],
     ['amarillo', 'Blanco y amarillo', 'Claro, alternativo'],

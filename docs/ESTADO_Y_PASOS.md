@@ -1,7 +1,7 @@
 # Estado y pasos · appNotasMovil
 
-## Estado (30-12-2026, CACHE_VERSION 48)
-- Diseño de la bóveda: tres temas (Lila de día, Noche Umbra de noche, Blanco y amarillo), letras propias, títulos sobre
+## Estado (31-12-2026, CACHE_VERSION 49)
+- Diseño de la bóveda: tres temas (Lila, Noche Umbra y Blanco y amarillo; en automático, Noche de 22:00 a 7:00), letras propias, títulos sobre
   etiqueta, casillas redondas, Umbra. Se elige en Más → Estilo.
 - Barra: Inicio, Agenda, Notas, Compras, Claude y Más. La Agenda se abre en «Hoy». Perris y Galería están en Más.
 - Agenda: ya no se pierde la «H»; «14», «14h», «14 ->»; los pasos (1, 2, I, ii) van tras la última hora, también si se
@@ -14,7 +14,7 @@
 
 ### Probar en el iPhone (v48)
 - [ ] Abrir dos veces: aparece Inicio con Umbra y siguen todos los datos.
-- [ ] Modo oscuro del iPhone: cambia a Noche Umbra y la hora de arriba se lee.
+- [ ] A partir de las 22:00 cambia a Noche Umbra (y a las 7:00 a Lila) y la hora de arriba se lee.
 - [ ] Tres fotos seguidas en una tarea, en una nota y en Galería.
 - [ ] Notas: tirar de la lista hacia abajo.
 - [ ] Más → Obsidian: guardar el ZIP en Archivos, abrirlo, y traer un .md de la bóveda.
